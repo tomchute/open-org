@@ -16,6 +16,8 @@ updated_sha:
 - **Board member**: records decisions, is asked for input when Consulted, is told outcomes when Informed, and can restrict a decision to named people.
 - **Team member**: the same, and can search the register. The daily brief gains decisions waiting on them and decisions to know about.
 
+The Control Centre gains a decisions panel showing how many decisions are proposed, awaiting input and overdue, and who holds them. Restricted decisions show only to the people who can see them.
+
 ## Status and where it is
 
 Planned. Not yet specced or built. Its features are tracked in the [GitHub milestone](https://github.com/tomchute/open-org/milestone/3).

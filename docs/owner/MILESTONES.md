@@ -2,7 +2,7 @@
 
 ## v1.0 Decisions, meetings and the daily brief (In progress)
 
-One Google Workspace organisation can record decisions, run prepared meetings and board meetings, and give every person a daily Discord brief. It ends with a standing map of who owns what.
+One Google Workspace organisation can record decisions, run prepared meetings and board meetings, and give every person a daily Discord brief, with a Control Centre web page for links, work health and system status. It ends with a standing map of who owns what.
 
 - Phase 1: Foundation (Planned)
 - Phase 2: Daily brief (Planned)

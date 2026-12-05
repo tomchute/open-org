@@ -1,7 +1,8 @@
 # Open Org
 
 Self-hosted governance tool for Google Workspace organisations: decision log,
-meetings, board decisions, a daily Discord brief and an ARCI map. Planning
+meetings, board decisions, a daily Discord brief, an ARCI map, and a Control
+Centre web home (links, work health, help, system status and settings). Planning
 stage; no application code yet.
 
 ## Read first
@@ -18,4 +19,4 @@ stage; no application code yet.
 - Keep the owner view in `docs/owner/` current in the same turn as the event it describes. Roles: Admin, Board member, Team member.
 - Never commit to `main`; use a feature branch.
 - This repo is public. Never commit an organisation's data, domain, Discord server ID or any key.
-- Prefer a Google Doc, a Calendar event or a Discord message to a new screen. Open Org has no task manager and no forum.
+- Prefer a Google Doc, a Calendar event or a Discord message to a new screen. Open Org has no task manager and no forum. The Control Centre links to native content and counts what Open Org already tracks; each phase adds one panel to it.

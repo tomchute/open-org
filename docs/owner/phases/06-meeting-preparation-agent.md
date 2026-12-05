@@ -16,6 +16,8 @@ updated_sha:
 - **Board member**: gets a briefing note per agenda item and can ask for a draft position statement to edit.
 - **Team member**: gets reminders when their input is missing, and can ask for a draft decision notice.
 
+The Control Centre gains an agent activity panel showing drafts waiting for the person's approval, and for admins what the agent has done recently.
+
 ## Status and where it is
 
 Planned. Not yet specced or built. Its features are tracked in the [GitHub milestone](https://github.com/tomchute/open-org/milestone/6).

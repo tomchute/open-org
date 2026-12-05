@@ -16,6 +16,8 @@ updated_sha:
 - **Board member**: receives the pack, writes a position per agenda item, and finds outcomes and minutes in the board's Drive folder.
 - **Team member**: no visible change, unless marked Informed on a board decision.
 
+The Control Centre gains a board panel, for board members and admins only, with the next board meeting, links to the pack and which position statements are outstanding.
+
 ## Status and where it is
 
 Planned. Not yet specced or built. Its features are tracked in the [GitHub milestone](https://github.com/tomchute/open-org/milestone/5).

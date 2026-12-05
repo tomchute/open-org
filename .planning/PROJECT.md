@@ -31,6 +31,9 @@ Full list with phase mapping: `REQUIREMENTS.md`. Summary of v1.0:
 
 - **FOUND** Self-hosted install, Google sign-in limited to the Workspace domain,
   team directory from Workspace, Discord bot, Claude connection.
+- **CC** The Control Centre: the home page of the web UI, with links to the
+  organisation's native content, the health of outstanding work, help pages,
+  and system status and settings. Starts in Phase 1; gains a panel each phase.
 - **BRIEF** A daily per-person Discord message with today's meetings, links and
   to-dos, written by Claude from collected facts. Grows a section each phase.
 - **DEC** A decision log: each decision names its Accountable, Responsible,
@@ -60,8 +63,11 @@ Full list with phase mapping: `REQUIREMENTS.md`. Summary of v1.0:
 
 Solo owner, first user is his own business. Simple and solid over complete:
 prefer the organisation's existing tools (Calendar, Docs, Drive, Discord) to
-custom code, and prefer deletion to configuration. A thin web UI for setup and
-the register only; day-to-day use happens in Discord and Google. Every phase
+custom code, and prefer deletion to configuration. The web UI is thin: the Control Centre (links, work health, help, status,
+settings), the decision register and the ARCI map. The Control Centre points
+at native Google content and counts what Open Org already tracks; it does not
+copy documents or become a place to manage tasks. Day-to-day use happens in
+Discord and Google. Every phase
 must be usable on its own in the owner's business before the next starts. No
 task manager, no built-in forum, no multi-tenant hosting, no second AI provider
 or chat platform until v1.0 is in daily use. A feature that needs its own
@@ -93,4 +99,5 @@ screen must justify why a Doc, a Calendar event or a Discord message will not do
 | KD-9 | Decisions, board decisions and meetings come before the ARCI map. Each decision carries its own A/R/C/I; the standing map is built later from that history (amends the earlier ARCI-first order). | 2026-12-05 |
 | KD-10 | Board decisions are lightweight in v1.0: pack, positions, outcome, minutes. | 2026-12-05 |
 | KD-11 | The daily Discord brief is Phase 2 and the spine of the product; each later phase adds a section to it. | 2026-12-05 |
+| KD-13 | The Control Centre is the web UI's home from Phase 1 and gains a panel each phase. Work health counts decisions, meeting actions and deadlines Open Org already tracks; it is not a task list. Settings and system status are admin only. | 2026-12-05 |
 | KD-12 | ARCI first-time setup is owner first, then each person confirms or disputes their roles. | 2026-12-04 |

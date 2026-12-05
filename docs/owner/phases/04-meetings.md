@@ -16,6 +16,8 @@ updated_sha:
 - **Board member**: is asked for agenda items, gets the summary, and sees their actions in the daily brief until done.
 - **Team member**: the same for the meetings they attend.
 
+The Control Centre gains a meetings and actions panel with links to each managed meeting's Drive folder and agenda, and how many actions are open and overdue, by owner.
+
 ## Status and where it is
 
 Planned. Not yet specced or built. Its features are tracked in the [GitHub milestone](https://github.com/tomchute/open-org/milestone/4).

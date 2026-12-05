@@ -15,6 +15,8 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 - [ ] **FOUND-04**: Discord bot and account linking. The organisation adds the Open Org bot to its Discord server. Each person links their Discord account to their Google identity. The admin can send a test direct message to a linked person. ([#4](https://github.com/tomchute/open-org/issues/4))
 - [ ] **FOUND-05**: Claude connection with the organisation's own key. The admin supplies an Anthropic API key, stored as a secret and never shown again. A test call confirms it works; a missing or invalid key is reported plainly. Claude is the only provider. ([#5](https://github.com/tomchute/open-org/issues/5))
 - [ ] **FOUND-06**: Roles and admin settings page. Three roles: Admin, Board member, Team member. A settings page covers the Workspace domain, Discord server, Claude key, time zone and working days. ([#6](https://github.com/tomchute/open-org/issues/6))
+- [ ] **CC-01**: Control Centre home with system status and settings. The Control Centre is the home page of the web UI. It shows system status (Google, Discord and Claude connections, last directory sync, how many people have linked Discord) and leads to settings. Status and settings are for admins only. It is built from panels so each later phase can add one. ([#53](https://github.com/tomchute/open-org/issues/53))
+- [ ] **CC-02**: Control Centre links and help pages. The Control Centre links out to the organisation's native content: Drive folders, calendars and Discord channels the admin adds, plus the ones Open Org creates in later phases. It also holds Open Org's own help pages. Everyone signed in can see links and help; a link never widens access to the Google content behind it. ([#54](https://github.com/tomchute/open-org/issues/54))
 
 ### Daily brief (Phase 2)
 
@@ -24,6 +26,7 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 - [ ] **BRIEF-04**: Claude writes the brief from collected facts only. Open Org collects the facts; Claude orders and words them. Every item carries a link to its source and nothing appears that is not in the collected data. A fixture test with a known calendar and Drive proves it. ([#10](https://github.com/tomchute/open-org/issues/10))
 - [ ] **BRIEF-05**: Delivery status and failure handling. The admin can see whether each person's brief was sent. If Google, Discord or Claude is unavailable the admin is told which, and the person gets a plain fallback or nothing, never a partial or invented brief. ([#11](https://github.com/tomchute/open-org/issues/11))
 - [ ] **BRIEF-06**: Brief sections can be added by later phases. The brief is assembled from sections, so decisions, meetings and board phases can each add one without changing delivery. ([#12](https://github.com/tomchute/open-org/issues/12))
+- [ ] **CC-03**: Control Centre: daily brief panel. A panel shows how many briefs were sent today, which failed and why. Admins see everyone's; each person sees their own latest brief and their brief settings. ([#55](https://github.com/tomchute/open-org/issues/55))
 
 ### Decision log (Phase 3)
 
@@ -33,6 +36,7 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 - [ ] **DEC-04**: Searchable decision register. The register can be searched by text, person, status and date in the web UI, and a decision can be looked up from Discord. ([#16](https://github.com/tomchute/open-org/issues/16))
 - [ ] **DEC-05**: Restricted decisions. Decisions are open to the organisation by default. A restricted decision is visible only to the people named on it and to admins, in the register, in search and in Discord. ([#17](https://github.com/tomchute/open-org/issues/17))
 - [ ] **DEC-06**: Decisions in the daily brief. The brief gains two sections: decisions waiting on you (input requested, or you are Accountable and it is undecided) and decisions you should know about. ([#18](https://github.com/tomchute/open-org/issues/18))
+- [ ] **CC-04**: Control Centre: decisions panel. A panel shows the health of decisions: how many are proposed, awaiting input and overdue, and who holds them, with a link to each. Restricted decisions are counted and shown only to the people who can see them. ([#56](https://github.com/tomchute/open-org/issues/56))
 
 ### Meetings (Phase 4)
 
@@ -42,6 +46,7 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 - [ ] **MEET-04**: Meeting summary saved and sent. After the meeting a summary with decisions and actions is saved to the meeting's Drive folder and sent to attendees in Discord. ([#22](https://github.com/tomchute/open-org/issues/22))
 - [ ] **MEET-05**: Actions with an owner and due date. Each action from a meeting has one owner and a due date, and stays in that owner's daily brief until they mark it done. Open actions are listed at the top of the next meeting's agenda. ([#23](https://github.com/tomchute/open-org/issues/23))
 - [ ] **MEET-06**: Meetings in the daily brief. The brief gains 'agenda input due' for meetings awaiting the person's items, and 'your actions' from past meetings. ([#24](https://github.com/tomchute/open-org/issues/24))
+- [ ] **CC-05**: Control Centre: meetings and actions panel. A panel lists upcoming managed meetings with links to each one's Drive folder and agenda Doc, and shows the health of actions: open, overdue, and by owner. ([#57](https://github.com/tomchute/open-org/issues/57))
 
 ### Board decisions (Phase 5)
 
@@ -50,6 +55,7 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 - [ ] **BOARD-03**: Position statements. Each board member can submit a short position per agenda item before the meeting. All positions are in the pack on the day. ([#27](https://github.com/tomchute/open-org/issues/27))
 - [ ] **BOARD-04**: Board outcome and minutes. Each board decision records its outcome and reasons in the decision log. Minutes are saved to the board's Drive folder. No quorum, votes or numbered resolutions in v1.0. ([#28](https://github.com/tomchute/open-org/issues/28))
 - [ ] **BOARD-05**: Board deadlines in the daily brief. Board members' briefs show pack and position-statement deadlines. Other people see a board outcome only if they are marked Informed. ([#29](https://github.com/tomchute/open-org/issues/29))
+- [ ] **CC-06**: Control Centre: board panel. A panel for board members and admins only: the next board meeting, links to the pack and the board's Drive folder, and which position statements are in or outstanding. ([#58](https://github.com/tomchute/open-org/issues/58))
 
 ### Meeting preparation agent (Phase 6)
 
@@ -57,6 +63,7 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 - [ ] **PREP-02**: Chase missing input. The agent reminds people whose agenda items, decision input or position statements are missing as a deadline approaches. ([#31](https://github.com/tomchute/open-org/issues/31))
 - [ ] **PREP-03**: Draft positions and decision notices. On request the agent drafts a position statement or a decision notice for a person to edit. ([#32](https://github.com/tomchute/open-org/issues/32))
 - [ ] **PREP-04**: Approval before sending, and an audit log. Nothing the agent drafts is sent or saved to a shared place until a person approves it. Every agent action (what it read, drafted, sent, and who approved) is in an audit log the admin can read. ([#33](https://github.com/tomchute/open-org/issues/33))
+- [ ] **CC-07**: Control Centre: agent activity panel. A panel shows drafts waiting for the person's approval, and for admins what the agent has done recently with a link to the audit log. ([#59](https://github.com/tomchute/open-org/issues/59))
 
 ### ARCI map (Phase 7)
 
@@ -66,6 +73,7 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 - [ ] **ARCI-04**: Each person confirms or disputes their roles. Each person is asked in Discord to confirm or dispute the roles assigned to them. Disputes reach the admin. ([#37](https://github.com/tomchute/open-org/issues/37))
 - [ ] **ARCI-05**: Who owns X, and what each person holds. Anyone can ask who owns a responsibility in the web UI or Discord, and see a per-person list of what they are Accountable and Responsible for. ([#38](https://github.com/tomchute/open-org/issues/38))
 - [ ] **ARCI-06**: New decisions use the map. A new decision filed under a responsibility is offered that responsibility's Accountable, Consulted and Informed people by default. ([#39](https://github.com/tomchute/open-org/issues/39))
+- [ ] **CC-08**: Control Centre: ARCI panel. A panel shows the health of the ARCI map: responsibilities with no Accountable person, roles not yet confirmed and roles in dispute, with links into the map. ([#60](https://github.com/tomchute/open-org/issues/60))
 
 ## Open decisions
 
@@ -139,5 +147,13 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 | ARCI-04 | Phase 7 | #37 | Pending |
 | ARCI-05 | Phase 7 | #38 | Pending |
 | ARCI-06 | Phase 7 | #39 | Pending |
+| CC-01 | Phase 1 | #53 | Pending |
+| CC-02 | Phase 1 | #54 | Pending |
+| CC-03 | Phase 2 | #55 | Pending |
+| CC-04 | Phase 3 | #56 | Pending |
+| CC-05 | Phase 4 | #57 | Pending |
+| CC-06 | Phase 5 | #58 | Pending |
+| CC-07 | Phase 6 | #59 | Pending |
+| CC-08 | Phase 7 | #60 | Pending |
 
-**Coverage:** 39 v1.0 requirements, all mapped to a phase and an issue.
+**Coverage:** 47 v1.0 requirements, all mapped to a phase and an issue.

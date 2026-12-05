@@ -17,6 +17,10 @@ the administration.
 6. **Meeting preparation agent**: Claude researches, chases and drafts; a person approves.
 7. **ARCI map**: who is Accountable, Responsible, Consulted and Informed for each part of the organisation.
 
+The **Control Centre** is the web home from phase 1: links to your Drive folders,
+calendars and Discord channels, the health of outstanding decisions and actions,
+help pages, and system status and settings. Each phase adds a panel to it.
+
 ## Principles
 
 - Use the organisation's existing tools before writing custom code.

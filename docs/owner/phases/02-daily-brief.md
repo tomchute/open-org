@@ -16,6 +16,8 @@ updated_sha:
 - **Board member**: receives a daily brief with today's meetings, document links and to-dos from Google.
 - **Team member**: the same daily brief.
 
+The Control Centre gains a daily brief panel. Admins see how many briefs went out today and which failed; each person sees their own latest brief and brief settings.
+
 ## Status and where it is
 
 Planned. Not yet specced or built. Its features are tracked in the [GitHub milestone](https://github.com/tomchute/open-org/milestone/2).

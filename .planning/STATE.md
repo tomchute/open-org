@@ -29,3 +29,4 @@ progress:
 
 - 2026-12-04 — Project created from the owner's "Governance, the business operating system" summary. Owner answered scope, storage, interface, AI, stack and licence questions (KD-1..KD-8, KD-12).
 - 2026-12-05 — Owner re-prioritised: decisions, board decisions and meetings ahead of ARCI (KD-9); board lightweight (KD-10); daily Discord brief moved to Phase 2 as the spine (KD-11). Roadmap of 7 phases approved. GitHub labels, milestones and requirement issues created.
+- 2026-12-05 — Owner added the Control Centre (KD-13): web home with links, work health, help, status and settings, starting in Phase 1 and gaining a panel each phase. Requirements CC-01..CC-08 added (issues #53 to #60).

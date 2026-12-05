@@ -10,7 +10,8 @@ updated: 2026-12-05
 
 Open Org is an open source tool a small organisation runs on its own server. It records who
 decided what, prepares and follows up meetings, and sends each person one Discord message a day
-with what they need to know and do. It uses the organisation's Google Workspace and Discord, with
+with what they need to know and do. Its web home page, the Control Centre, gathers links to the
+organisation's documents, the health of outstanding work, and system status and settings. It uses the organisation's Google Workspace and Discord, with
 Claude doing the administration. The first organisation to use it is the owner's own business.
 
 ## Where things stand
@@ -37,13 +38,15 @@ Nothing is live yet.
 
 ## Coming next
 
-- **Admin**: install Open Org, sign in with Google, see the team and connect Discord and Claude (Phase 1).
-- **Board member** and **Team member**: link a Discord account (Phase 1), then receive a daily brief (Phase 2).
+- **Admin**: install Open Org, sign in with Google, see the team, connect Discord and Claude, and see system status in the Control Centre (Phase 1).
+- **Board member** and **Team member**: link a Discord account and find the organisation's links and help in the Control Centre (Phase 1), then receive a daily brief (Phase 2).
 
 ## Glossary
 
 - **ARCI**: for a decision or a responsibility, who is Accountable (one person, owns the outcome), Responsible (does the work), Consulted (asked before) and Informed (told after).
 - **ARCI map**: the standing list of the organisation's areas and responsibilities with the ARCI people for each.
+- **Control Centre**: the home page of Open Org's web UI: links to the organisation's Drive folders, calendars and Discord channels, the health of outstanding work, help pages, and (for admins) system status and settings.
+- **Work health**: counts of open and overdue decisions, meeting actions and deadlines, and who holds them.
 - **Daily brief**: the one Discord direct message each person gets on a working morning: today's meetings, links, to-dos and decisions that concern them.
 - **Decision log**: the register of decisions, each with its outcome, reasons and ARCI people.
 - **Restricted decision**: a decision only the people named on it and admins can see.
