@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { openDatabase, type Db } from "../../db/connection.js";
 import type { DirectoryUser } from "../../ports/google-directory.js";
 import { makeTempDbFile, makeTestDb } from "../../../test/helpers/db.js";
-import { findByDirectoryId, findByEmail, getPerson, insertPerson, listPeople, setRole } from "../registry/people.js";
+import { attachSubject, findByDirectoryId, findByEmail, getPerson, insertPerson, listPeople, setRole } from "../registry/people.js";
 import { linkDiscord } from "../registry/linked-accounts.js";
 import { CONFLICT_MESSAGE, reconcile, ReconcileError } from "./reconcile.js";
 
@@ -153,7 +153,9 @@ describe("reconcile", () => {
     const db = makeTestDb();
     const p = insertPerson(db, { email: "a@example.org", displayName: "A", googleId: "dir-1", googleSub: "different-sub" }, T0);
     reconcile(db, [user(1, { id: "dir-1", primaryEmail: "a2@example.org" })], T1);
-    expect(getPerson(db, p.id)).toMatchObject({ email: "a2@example.org", googleSub: "different-sub", googleId: "dir-1" });
+    // Matched by directory ID although the stored subject differs. The subject is cleared because the address
+    // changed (A-3); the old expectation that it stayed was the behaviour A-3 reports as a defect.
+    expect(getPerson(db, p.id)).toMatchObject({ email: "a2@example.org", googleSub: null, googleId: "dir-1" });
     expect(listPeople(db)).toHaveLength(1);
   });
 
@@ -230,5 +232,32 @@ describe("reconcile", () => {
     reconcile(db, [user(2)], T1);
     expect(getPerson(db, p.id)?.active).toBe(false);
     expect(db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE person_id = ?").get(p.id)).toEqual({ n: 0 });
+  });
+
+  it("A-3 when the directory changes a person's email, the stored sign-in subject and sessions are dropped, and role and links stay", () => {
+    const db = makeTestDb();
+    reconcile(db, [user(1), user(2)], T0);
+    const x = findByDirectoryId(db, "gid-1")!;
+    setRole(db, x.id, x.id, "board", T0);
+    // Someone else signed in to X's record on the old address before the sync ran, so their subject is stored here.
+    attachSubject(db, x.id, "someone-elses-sub", T0);
+    addSession(db, x.id);
+    reconcile(db, [user(1, { primaryEmail: "x.renamed@example.org" }), user(2)], T1);
+    expect(getPerson(db, x.id)).toMatchObject({ email: "x.renamed@example.org", role: "board", googleSub: null, active: true });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE person_id = ?").get(x.id)).toEqual({ n: 0 });
+    // The subject is free again: the rightful person can sign in and have theirs stored.
+    attachSubject(db, x.id, "x-real-sub", T1);
+    expect(getPerson(db, x.id)?.googleSub).toBe("x-real-sub");
+  });
+
+  it("A-3 a change of display name alone keeps the stored subject and sessions", () => {
+    const db = makeTestDb();
+    reconcile(db, [user(1)], T0);
+    const x = findByDirectoryId(db, "gid-1")!;
+    attachSubject(db, x.id, "x-sub", T0);
+    addSession(db, x.id);
+    reconcile(db, [user(1, { fullName: "User One Renamed" })], T1);
+    expect(getPerson(db, x.id)).toMatchObject({ displayName: "User One Renamed", googleSub: "x-sub" });
+    expect(db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE person_id = ?").get(x.id)).toEqual({ n: 1 });
   });
 });

@@ -124,13 +124,24 @@ export function insertPerson(
   return getPerson(db, Number(info.lastInsertRowid)) as Person;
 }
 
-/** Writes nothing, not even updated_at, when the email and display name already match. Returns whether it wrote. */
+/**
+ * Writes nothing, not even updated_at, when the email and display name already match. Returns whether it wrote.
+ * A real change of address also clears the stored sign-in subject and the person's sessions (A-3).
+ */
 export function updateDirectoryFields(db: Db, id: number, fields: { email: string; displayName: string }, now: string): boolean {
   const current = getPerson(db, id);
   if (!current) throw new RegistryError("not_found");
   const email = fields.email.trim();
   if (current.email === email && current.displayName === fields.displayName) return false;
+  const emailChanged = current.email.toLowerCase() !== email.toLowerCase();
   db.prepare("UPDATE people SET email = ?, display_name = ?, updated_at = ? WHERE id = ?").run(email, fields.displayName, now, id);
+  if (emailChanged && current.googleSub !== null) {
+    // A stored subject may have been attached by whoever held the old address before this sync ran (A-3), so it is
+    // not trusted once the address changes. The next sign-in on the new address stores the right one (D-17 holds:
+    // the directory ID and the subject are still never assumed equal).
+    db.prepare("UPDATE people SET google_sub = NULL WHERE id = ?").run(id);
+    db.prepare("DELETE FROM sessions WHERE person_id = ?").run(id);
+  }
   return true;
 }
 
