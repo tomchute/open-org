@@ -40,3 +40,11 @@ Standing facts for this run:
 - Running: Phase 1 research and spec (Sonnet). Both were briefed before #41 was answered; reconcile through 01-CONTEXT.md and the planner brief.
 - Next: 01-CONTEXT.md, plan, plan check (Opus).
 - Waiting on owner: nothing.
+
+## STATE 2026-12-05 (3) — Phase 1 spec and research back
+
+- Phase 1 spec (75 acceptance criteria) and research written. Research could not reach Google or Discord documentation from this network: those behaviours are marked unverified and go on the owner's live checklist (D-16).
+- Orchestrator decisions D-13..D-20 added to 01-CONTEXT.md (secrets from the environment, stack as researched, sync and linking rules). These are mine, not the owner's; he was told the product-facing ones in chat and has not objected.
+- Running: Phase 1 planner (Sonnet: amends spec to D-01..D-20, writes plans); Phase 2 spec (Sonnet, writes only in `02-daily-brief/`).
+- Next: Phase 1 plan check + sense-check (Opus) → pre-execute verdict → wave-1 build in a worktree under `/home/user/worktrees/`.
+- Waiting on owner: nothing.
