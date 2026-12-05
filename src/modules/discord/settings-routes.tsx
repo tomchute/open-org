@@ -28,6 +28,7 @@ const REFUSAL_TEXT = {
   bad_server: "Enter the server ID as digits only.",
   bot_not_in_server: "The bot is not in that server",
   discord_unreachable: "Cannot reach Discord from this server",
+  invalid_token: "Discord rejected the bot token. Check DISCORD_BOT_TOKEN.",
 } as const;
 
 const MESSAGES: Record<string, string> = {
@@ -164,7 +165,11 @@ export function mountSettingsRoutes(ctx: Pick<ModuleContext, "app" | "db" | "por
     let inGuild: boolean;
     try {
       inGuild = await ports.discord.botInGuild(raw);
-    } catch {
+    } catch (e) {
+      // The adapter carries a fixed reason; a revoked token is the token's fault, not the network's (A-9).
+      if (typeof e === "object" && e !== null && (e as { reason?: unknown }).reason === "invalid_token") {
+        return refuse(c, 400, "invalid_token", REFUSAL_TEXT.invalid_token);
+      }
       return refuse(c, 400, "discord_unreachable", REFUSAL_TEXT.discord_unreachable);
     }
     if (!inGuild) return refuse(c, 400, "bot_not_in_server", REFUSAL_TEXT.bot_not_in_server);
