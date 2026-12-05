@@ -48,3 +48,17 @@ Standing facts for this run:
 - Running: Phase 1 planner (Sonnet: amends spec to D-01..D-20, writes plans); Phase 2 spec (Sonnet, writes only in `02-daily-brief/`).
 - Next: Phase 1 plan check + sense-check (Opus) → pre-execute verdict → wave-1 build in a worktree under `/home/user/worktrees/`.
 - Waiting on owner: nothing.
+
+## STATE 2026-12-05 (4) — Phase 2 spec back
+
+- 02-SPEC.md written (9 requirements, 70 acceptance criteria). Spike filed for how assigned Doc comments are read and with which Drive permission; full Drive read would be an owner decision.
+- Phase 2 owner questions are parked until Phase 2 is planned (see Morning list). Phase 2 planning does not start until Phase 1 wave 1 exists.
+- Running: Phase 1 planner (Sonnet).
+
+### Morning list additions (Phase 2, ask one at a time when Phase 2 planning starts)
+
+1. Document to-dos need a Drive permission; if only full Drive read works, accept it or drop document to-dos? (after the spike)
+2. Time zone and working days: one setting for the organisation, or per person? (spec recommends organisation-wide)
+3. A day with nothing on: send a short "nothing today" line, or no message? (recommends a short line)
+4. How long to keep sent brief text (recommends 30 days) and delivery log rows (13 months).
+5. Admin pause: all briefs, plus a per-person hold? (recommends both)
