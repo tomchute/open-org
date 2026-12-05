@@ -1,0 +1,15 @@
+{
+  "gate": "pre-execute",
+  "phase": "1",
+  "verdict": "PROCEED-WITH-EDITS",
+  "sha": "086e7967cc8de771927418416f1b932700155ffe",
+  "date": "2026-12-05",
+  "profile": ["claude-api", "discord", "google-workspace", "node", "sqlite", "typescript"],
+  "gates_run": ["sense-checker", "test-driven-development", "security-and-hardening"],
+  "related_issues_checked": true,
+  "related_issues": [],
+  "produced_by": "hand review by an independent Opus checker; not written by gate-check; gates applied in-process (no sense-checker typed agent or subagents available); related issues checked with gh api search/issues instead of phase-issue related",
+  "sha_note": "the reviewed head 086e796; the three output files are uncommitted on top of it",
+  "report": ".planning/phases/01-foundation/PRE-EXECUTE-REVIEW.md",
+  "plan_check": ".planning/phases/01-foundation/01-PLAN-CHECK.md"
+}
