@@ -1,4 +1,5 @@
 import fs from "node:fs";
+import { discordStateFrom } from "../helpers/discord-link.js";
 import os from "node:os";
 import path from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
@@ -103,8 +104,8 @@ describe("backup and restore, end to end", () => {
     a.fakes.discord.setMembers(GUILD, ["1001"]);
     const bea = await signIn(a, { email: "bea@example.org", name: "Bea Example" });
     const start = await bea.post("/link/discord/start");
-    expect(start.status).toBe(303);
-    const state = new URL(start.headers.get("location") as string).searchParams.get("state");
+    expect(start.status).toBe(200);
+    const state = await discordStateFrom(start);
     const linked = await bea.get(`/link/discord/callback?code=code-bea&state=${state}`);
     expect(linked.status).toBe(303);
 
@@ -200,7 +201,7 @@ describe("backup and restore, end to end", () => {
     t.fakes.discord.setMembers(GUILD, ["2002"]);
     const carl = await signIn(t, { email: "carl@example.org", name: "Carl Example" });
     const start = await carl.post("/link/discord/start");
-    const state = new URL(start.headers.get("location") as string).searchParams.get("state");
+    const state = await discordStateFrom(start);
     await carl.get(`/link/discord/callback?code=code-x&state=${state}`);
     const carlId = (db.prepare("select id from people where email = 'carl@example.org'").get() as { id: number }).id;
     await admin.post("/settings/discord/test-message", { personId: String(carlId) });

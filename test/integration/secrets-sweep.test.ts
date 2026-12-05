@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { discordStateFrom } from "../helpers/discord-link.js";
 import { DirectoryError } from "../../src/ports/index.js";
 import type { DmFailure } from "../../src/ports/discord.js";
 import { findByEmail } from "../../src/modules/registry/people.js";
@@ -81,7 +82,7 @@ t.fakes.discord.setMembers(SERVER_ID, ["2001", "2002"]);
 await admin.post("/settings/discord/server", { serverId: SERVER_ID });
 async function linkDiscord(client: TestClient, id: string, username: string): Promise<void> {
   const start = await client.post("/link/discord/start", {});
-  const state = new URL(start.headers.get("location")!).searchParams.get("state")!;
+  const state = await discordStateFrom(start);
   const code = `dcode-${id}`;
   t.fakes.discord.setIdentity(code, { id, username });
   await client.get(`/link/discord/callback?state=${encodeURIComponent(state)}&code=${code}`);
