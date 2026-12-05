@@ -62,7 +62,7 @@ Live URLs: none yet.
 
 ### Backup and restore
 
-- **What:** `node dist/cli.js backup` makes a consistent copy of the live database with SQLite's online backup (the database is in WAL mode), checks it with `integrity_check`, writes `<data dir>/backups/openorg-<UTC timestamp>.db` and keeps the newest 14. `restore <file>` checks the backup, moves the current database and its `-wal` and `-shm` files into `<data dir>/pre-restore-<UTC timestamp>/`, puts the backup in place and applies newer migrations. It does not detect a running instance: the command and the README say to stop Open Org first (D-21). `check-config` lists missing or invalid variables by name. No secret is ever written to the database or a backup (D-13).
+- **What:** `node dist/cli.js backup` makes a consistent copy of the live database with SQLite's online backup (the database is in WAL mode), checks it with `integrity_check`, writes `<data dir>/backups/openorg-<UTC timestamp>.db` and keeps the newest 14. `restore <file>` works on a copy first: it checks integrity, that the file is an Open Org backup (migrations table, `people` table, no migration this build lacks) and applies newer migrations; only then does it copy the current database and its `-wal` and `-shm` files into `<data dir>/pre-restore-<UTC timestamp>/` and replace the live file with one rename. It does not detect a running instance: the command and the README say to stop Open Org first (D-21). `check-config` lists missing or invalid variables by name. No secret is ever written to the database or a backup (D-13).
 - **Where:** `src/db/backup.ts`, `src/cli.ts`
 - **Why:** FOUND-01, FOUND-06
 

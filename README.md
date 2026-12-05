@@ -256,9 +256,10 @@ docker run --rm -v open-org-data:/data -v "$PWD":/in:ro open-org node dist/cli.j
 
 On a new server, do steps 1 to 6 and the build commands of step 7, run one of the restore commands above
 (the empty volume is created on first use), then start Open Org with the `docker run` command of step 7.
-After restoring on the same server, run `docker start open-org`. Restore refuses a damaged backup and leaves the current
-database as it was. Otherwise it moves the old database aside, never deleting it, into `/data/pre-restore-<UTC timestamp>/`,
-then applies any newer database changes. People, roles, Discord links, the links panel and settings come back.
+After restoring on the same server, run `docker start open-org`. Restore refuses a damaged file, a file that is not an Open Org
+backup (for example another program's database) and a backup made by a newer version of Open Org, and leaves the current
+database as it was. Otherwise it checks the backup and applies any newer database changes on a copy, then copies the old
+database, never deleting it, into `/data/pre-restore-<UTC timestamp>/` and replaces it. People, roles, Discord links, the links panel and settings come back.
 A restore on a machine with none of your secrets configured still works; you need them only to start Open Org afterwards.
 
 **Cold copy alternative:** stop the container and copy the whole volume (the database file and any
