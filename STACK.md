@@ -107,7 +107,7 @@ Names only; values never appear in the repo. `loadConfig` (`src/config/index.ts`
 | `OPEN_ORG_CLAUDE_MODEL` | no | no | none (D-20) |
 | `OPEN_ORG_DATA_DIR` | no | no | `/data` |
 | `OPEN_ORG_PORT` | no | no | `3000` |
-| `OPEN_ORG_SYNC_INTERVAL_MINUTES` | no | no | `60` |
+| `OPEN_ORG_SYNC_INTERVAL_MINUTES` | no | no | `60` (allowed 5 to 1440) |
 
 Each secret (`GOOGLE_CLIENT_SECRET`, `GOOGLE_SERVICE_ACCOUNT_KEY`, `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_SECRET`, `ANTHROPIC_API_KEY`, `OPEN_ORG_SESSION_SECRET`) may instead be given as `<NAME>_FILE`, the path of a file holding the value; the plain variable wins if both are set (D-13). Secrets never go in the database, a log, a page or a backup. Open Org builds every URL from `OPEN_ORG_BASE_URL` and ignores forwarded headers.
 

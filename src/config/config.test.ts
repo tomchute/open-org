@@ -85,6 +85,23 @@ describe("loadConfig", () => {
     }
   });
 
+  it("A-5 / B-2 a sync interval outside 5 to 1440 minutes is refused by variable name, because Node turns a delay over 24.8 days into 1 ms", () => {
+    for (const bad of ["0", "4", "1441", "36000", "50000", "9007199254740991", "abc", "1.5"]) {
+      const r = loadConfig({ ...goodEnv(), OPEN_ORG_SYNC_INTERVAL_MINUTES: bad }, noFiles);
+      expect(r.ok, bad).toBe(false);
+      if (!r.ok) {
+        const found = r.invalid.find((i) => i.name === "OPEN_ORG_SYNC_INTERVAL_MINUTES");
+        expect(found, bad).toBeDefined();
+        if (/^\d+$/.test(bad)) expect(found?.reason).toBe("must be between 5 and 1440");
+      }
+    }
+    for (const good of ["5", "60", "1440"]) {
+      const r = loadConfig({ ...goodEnv(), OPEN_ORG_SYNC_INTERVAL_MINUTES: good }, noFiles);
+      expect(r.ok, good).toBe(true);
+      if (r.ok) expect(r.config.syncIntervalMinutes).toBe(Number(good));
+    }
+  });
+
   it("AC-1.2 reads a secret from its _FILE path", () => {
     const env = goodEnv() as Record<string, string | undefined>;
     delete env.DISCORD_BOT_TOKEN;

@@ -152,7 +152,7 @@ environment (or in a file named by `<NAME>_FILE`), never in the database, a back
 | `OPEN_ORG_CLAUDE_MODEL` | no | no | The Claude model ID for the connection test. No default in code. |
 | `OPEN_ORG_DATA_DIR` | no | no | Where the database lives. Default `/data`; the container already sets it. |
 | `OPEN_ORG_PORT` | no | no | The port inside the container. Default `3000`. |
-| `OPEN_ORG_SYNC_INTERVAL_MINUTES` | no | no | How often the directory is read. Default `60`. |
+| `OPEN_ORG_SYNC_INTERVAL_MINUTES` | no | no | How often the directory is read, from 5 to 1440 minutes. Default `60`. |
 
 Each secret can instead be supplied as `<NAME>_FILE`, the path of a file holding the value (for example
 `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=/run/secrets/google_key` with Docker or Compose secrets). If both are set the

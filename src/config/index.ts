@@ -25,6 +25,10 @@ export type LoadConfigResult =
   | { ok: true; config: Config }
   | { ok: false; missing: string[]; invalid: { name: string; reason: string }[] };
 
+/** Node turns a timer delay above 2^31-1 ms (about 24.8 days) into 1 ms, so the upper bound must stay far below it. */
+export const MIN_SYNC_INTERVAL_MINUTES = 5;
+export const MAX_SYNC_INTERVAL_MINUTES = 1440;
+
 const DOMAIN_RE = /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/;
 const EMAIL_RE = /^[^\s@/]+@([^\s@/]+)$/;
 
@@ -134,7 +138,7 @@ export function loadConfig(
   const model = plain("OPEN_ORG_CLAUDE_MODEL"); // no default (D-20)
   const dataDir = plain("OPEN_ORG_DATA_DIR") ?? "/data";
   const port = integer("OPEN_ORG_PORT", 3000, 1, 65535);
-  const syncIntervalMinutes = integer("OPEN_ORG_SYNC_INTERVAL_MINUTES", 60, 1, Number.MAX_SAFE_INTEGER);
+  const syncIntervalMinutes = integer("OPEN_ORG_SYNC_INTERVAL_MINUTES", 60, MIN_SYNC_INTERVAL_MINUTES, MAX_SYNC_INTERVAL_MINUTES);
 
   if (
     missing.length > 0 ||
