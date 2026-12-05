@@ -27,7 +27,7 @@ Built and reviewed on the branch `claude/festive-planck-ckfoon`; not merged, bec
 ### One home page that grows with each phase
 
 - **Admin**: the Control Centre is the web UI's home from the first install, with system status and settings; each later phase adds a panel (owner, 2026-12-05).
-- **Board member**, **Team member**: see the links, help and work-health panels, never settings or anything restricted (owner, 2026-12-05).
+- **Board member**, **Team member**: see the links and help panels now, and work-health panels as later phases add them; never settings or anything restricted (owner, 2026-12-05).
 
 ### The Workspace admin grants Google access once for everyone
 
@@ -41,7 +41,7 @@ Built and reviewed on the branch `claude/festive-planck-ckfoon`; not merged, bec
 
 ### Work health counts what Open Org already tracks
 
-- **Admin**, **Board member**, **Team member**: the Control Centre shows open and overdue decisions, meeting actions and deadlines. It is not a place to add or manage tasks (owner, 2026-12-05).
+- **Admin**, **Board member**, **Team member**: from Phase 3 the Control Centre counts open and overdue decisions, and from Phase 4 meeting actions. Phase 1 has no work-health panel. It is not a place to add or manage tasks (owner, 2026-12-05).
 
 ### Secrets are set at install, never typed into a page
 
