@@ -62,3 +62,11 @@ Standing facts for this run:
 3. A day with nothing on: send a short "nothing today" line, or no message? (recommends a short line)
 4. How long to keep sent brief text (recommends 30 days) and delivery log rows (13 months).
 5. Admin pause: all briefs, plus a per-person hold? (recommends both)
+
+## STATE 2026-12-05 (5) — Phase 1 planned
+
+- Plans 01-01..01-09 written in 4 waves (wave 1: 01; wave 2: 02, 03, 04; wave 3: 05, 06, 07; wave 4: 08, 09), with 01-TRACEABILITY.md. Spec amended to D-01..D-20 (79 live acceptance criteria). Committed at 086e796.
+- FOUND-05 and FOUND-06 reworded (requirements file and issues #5, #6) to match D-13, D-14.
+- Running: plan check + /pre-execute incl. sense-check (Opus), reviewing 086e796. Writes 01-PLAN-CHECK.md, 01-PRE-EXECUTE.md, PRE-EXECUTE.verdict.json (by hand, no gate-check).
+- Next: apply plan-check edits (Sonnet), then build wave 1 in `/home/user/worktrees/p1-01` on a branch off `claude/festive-planck-ckfoon`, merged back locally. No build starts without a passing pre-execute verdict.
+- Waiting on owner: nothing.
