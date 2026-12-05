@@ -17,7 +17,7 @@ are in `REQUIREMENTS.md`.
 
 ## Phases
 
-- [ ] **Phase 1: Foundation** - Self-hosted install, Google sign-in, team directory, Discord bot, Claude connection, Control Centre home
+- [ ] **Phase 1: Foundation** - Self-hosted install, Google sign-in, user registry, Discord bot, Claude connection, Control Centre home
 - [ ] **Phase 2: Daily brief** - One Discord message per person each morning: today's meetings, links, to-dos
 - [ ] **Phase 3: Decision log** - Record a decision with its A/R/C/I, notify the people named, searchable register
 - [ ] **Phase 4: Meetings** - Agenda Doc from a Calendar event, input gathered beforehand, decisions and actions captured
@@ -31,7 +31,7 @@ are in `REQUIREMENTS.md`.
 
 **Goal**: An admin can install Open Org on their own server, sign in with their Workspace account, see their team, and the bot can message each person in Discord.
 **Depends on**: Nothing (first phase)
-**Requirements**: FOUND-01, FOUND-02, FOUND-03, FOUND-04, FOUND-05, FOUND-06, CC-01, CC-02
+**Requirements**: FOUND-01, FOUND-02, FOUND-03, FOUND-04, FOUND-05, FOUND-06, FOUND-07, CC-01, CC-02
 **Success Criteria** (what must be TRUE):
 
   1. A fresh server reaches a working sign-in page by following the README, using one container and one data volume.
@@ -40,7 +40,8 @@ are in `REQUIREMENTS.md`.
   4. Each person can link their Discord account, and the admin can send a test direct message to a linked person from the settings page.
   5. A test call to Claude succeeds with the organisation's own key, and a missing or invalid key is reported plainly on the settings page.
   6. Backing up and restoring the data volume brings the install back with people, links and settings intact.
-  7. After sign-in everyone lands on the Control Centre: it lists the links the admin has added to Drive folders, calendars and Discord channels, and Open Org's help pages. Admins also see connection status for Google, Discord and Claude and reach settings; other roles see neither.
+  7. The user registry holds one record per Workspace user with their Google ID, and an admin can add, change and remove a linked Discord, WordPress or Trello account on it, each storing a username and that tool's user ID. Looking a person up by any of those IDs returns the same record. A person can see their own record but not anyone else's linked accounts.
+  8. After sign-in everyone lands on the Control Centre: it lists the links the admin has added to Drive folders, calendars and Discord channels, and Open Org's help pages. Admins also see connection status for Google, Discord and Claude and reach settings; other roles see neither.
 
 **Plans**: TBD
 

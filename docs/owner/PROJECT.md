@@ -38,7 +38,7 @@ Nothing is live yet.
 
 ## Coming next
 
-- **Admin**: install Open Org, sign in with Google, see the team, connect Discord and Claude, and see system status in the Control Centre (Phase 1).
+- **Admin**: install Open Org, sign in with Google, connect Discord and Claude, manage the user registry, and see system status in the Control Centre (Phase 1).
 - **Board member** and **Team member**: link a Discord account and find the organisation's links and help in the Control Centre (Phase 1), then receive a daily brief (Phase 2).
 
 ## Glossary
@@ -47,6 +47,7 @@ Nothing is live yet.
 - **ARCI map**: the standing list of the organisation's areas and responsibilities with the ARCI people for each.
 - **Control Centre**: the home page of Open Org's web UI: links to the organisation's Drive folders, calendars and Discord channels, the health of outstanding work, help pages, and (for admins) system status and settings.
 - **Work health**: counts of open and overdue decisions, meeting actions and deadlines, and who holds them.
+- **User registry**: one record per person, keyed on their Google Workspace user, holding their usernames and IDs in Discord, the WordPress website and Trello, so Open Org addresses the right person in each tool.
 - **Daily brief**: the one Discord direct message each person gets on a working morning: today's meetings, links, to-dos and decisions that concern them.
 - **Decision log**: the register of decisions, each with its outcome, reasons and ARCI people.
 - **Restricted decision**: a decision only the people named on it and admins can see.

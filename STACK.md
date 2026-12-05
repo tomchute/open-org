@@ -25,6 +25,8 @@ filled in by the phase that first touches it.
 | **GitHub** | Source, PRs, issues, milestones | `tomchute/open-org` (public) | `gh` CLI / `git` | none |
 | **Google Workspace** | Sign-in, directory, Calendar, Docs, Drive | the installing organisation's Workspace; a Google Cloud project it owns | TBD in Phase 1 (OAuth per user or domain-wide delegation) | TBD in Phase 1 |
 | **Discord** | Daily brief, notices, prompts, lookups | the installing organisation's server; a bot application it owns | TBD in Phase 1 | TBD in Phase 1 |
+| **WordPress** (organisation's website) | Not integrated. Usernames and user IDs are stored in the user registry for a later integration (issue #62) | the installing organisation | none yet | none |
+| **Trello** | Not integrated. Usernames and member IDs are stored in the user registry for a later integration (issue #63) | the installing organisation | none yet | none |
 | **Anthropic API (Claude)** | Writing the brief, drafting, research | the installing organisation's own API key | TBD in Phase 1 | TBD in Phase 1 |
 | **Hosting** | Runs the container | the installing organisation | one Docker container, one data volume | none |
 
@@ -37,6 +39,12 @@ Live URLs: none yet.
 - **What:** SQLite, one file on the data volume, for people, decisions, actions and the ARCI map. Agendas, minutes and board packs are Google Docs in Drive; meetings are Google Calendar events.
 - **Where:** not built
 - **Why:** KD-3 in `.planning/PROJECT.md`
+
+### User registry
+
+- **What:** one record per person keyed on the Google Workspace user (email and Google ID), with a general linked-accounts list (tool, username, that tool's user ID). Discord, WordPress and Trello from Phase 1. Every integration resolves people through it.
+- **Where:** not built
+- **Why:** KD-14, FOUND-07
 
 ### Application
 

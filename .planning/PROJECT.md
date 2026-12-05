@@ -30,7 +30,8 @@ the decision and meeting loop and the daily brief; the rest is backlog.
 Full list with phase mapping: `REQUIREMENTS.md`. Summary of v1.0:
 
 - **FOUND** Self-hosted install, Google sign-in limited to the Workspace domain,
-  team directory from Workspace, Discord bot, Claude connection.
+  a central user registry (each Workspace user with their linked Discord,
+  WordPress and Trello usernames and IDs), Discord bot, Claude connection.
 - **CC** The Control Centre: the home page of the web UI, with links to the
   organisation's native content, the health of outstanding work, help pages,
   and system status and settings. Starts in Phase 1; gains a panel each phase.
@@ -100,4 +101,5 @@ screen must justify why a Doc, a Calendar event or a Discord message will not do
 | KD-10 | Board decisions are lightweight in v1.0: pack, positions, outcome, minutes. | 2026-12-05 |
 | KD-11 | The daily Discord brief is Phase 2 and the spine of the product; each later phase adds a section to it. | 2026-12-05 |
 | KD-13 | The Control Centre is the web UI's home from Phase 1 and gains a panel each phase. Work health counts decisions, meeting actions and deadlines Open Org already tracks; it is not a task list. Settings and system status are admin only. | 2026-12-05 |
+| KD-14 | One central user registry, keyed on the Google Workspace user, stores each person's linked accounts (username and ID) for Discord, WordPress and Trello, managed in Control Centre settings. Phase 1 stores the WordPress and Trello links only; those integrations are backlog. | 2026-12-05 |
 | KD-12 | ARCI first-time setup is owner first, then each person confirms or disputes their roles. | 2026-12-04 |

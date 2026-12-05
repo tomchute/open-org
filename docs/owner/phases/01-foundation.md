@@ -12,9 +12,9 @@ updated_sha:
 
 ## What changes for people
 
-- **Admin**: installs Open Org, signs in with their Workspace account, sees the team list, connects Discord and Claude.
-- **Board member**: links their Discord account. No other visible change.
-- **Team member**: links their Discord account. No other visible change.
+- **Admin**: installs Open Org, signs in with their Workspace account, connects Discord and Claude, and manages the user registry: each person's Google Workspace user with their linked Discord, WordPress and Trello accounts.
+- **Board member**: links their Discord account and can see their own registry record.
+- **Team member**: links their Discord account and can see their own registry record.
 
 The Control Centre starts here: the home page of the web UI. Everyone sees links to the organisation's Drive folders, calendars and Discord channels, and Open Org's help pages. Admins also see system status (Google, Discord and Claude connections, who has linked Discord) and settings.
 
@@ -28,6 +28,11 @@ Planned. Not yet specced or built. Its features are tracked in the [GitHub miles
 
 - **Admin**: the Control Centre is the web UI's home from the first install, with system status and settings; each later phase adds a panel (owner, 2026-12-05).
 - **Board member**, **Team member**: see the links, help and work-health panels, never settings or anything restricted (owner, 2026-12-05).
+
+### One registry says who each person is in every tool
+
+- **Admin**: keeps one record per person, keyed on their Google Workspace user, with their Discord, WordPress and Trello usernames and IDs. WordPress and Trello links are stored now and used when those integrations are built (owner, 2026-12-05).
+- **Board member**, **Team member**: see their own record; nobody else's linked accounts.
 
 ### Work health counts what Open Org already tracks
 

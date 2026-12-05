@@ -15,6 +15,7 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 - [ ] **FOUND-04**: Discord bot and account linking. The organisation adds the Open Org bot to its Discord server. Each person links their Discord account to their Google identity. The admin can send a test direct message to a linked person. ([#4](https://github.com/tomchute/open-org/issues/4))
 - [ ] **FOUND-05**: Claude connection with the organisation's own key. The admin supplies an Anthropic API key, stored as a secret and never shown again. A test call confirms it works; a missing or invalid key is reported plainly. Claude is the only provider. ([#5](https://github.com/tomchute/open-org/issues/5))
 - [ ] **FOUND-06**: Roles and admin settings page. Three roles: Admin, Board member, Team member. A settings page covers the Workspace domain, Discord server, Claude key, time zone and working days. ([#6](https://github.com/tomchute/open-org/issues/6))
+- [ ] **FOUND-07**: Central user registry with linked accounts. One record per person, keyed on their Google Workspace user (email and Google ID). Each record holds linked accounts in other tools, storing both the username and that tool's own user ID: Discord, the organisation's WordPress website, and Trello. The registry is managed from Control Centre settings by admins; each person can see their own record. Discord links are verified by the person (FOUND-04); WordPress and Trello links are entered by an admin in Phase 1 and only stored, ready for later integrations to message and capture data for the right person. The linked-account list is general, so another tool can be added without a schema change. A leaver's links are kept but marked inactive. ([#61](https://github.com/tomchute/open-org/issues/61))
 - [ ] **CC-01**: Control Centre home with system status and settings. The Control Centre is the home page of the web UI. It shows system status (Google, Discord and Claude connections, last directory sync, how many people have linked Discord) and leads to settings. Status and settings are for admins only. It is built from panels so each later phase can add one. ([#53](https://github.com/tomchute/open-org/issues/53))
 - [ ] **CC-02**: Control Centre links and help pages. The Control Centre links out to the organisation's native content: Drive folders, calendars and Discord channels the admin adds, plus the ones Open Org creates in later phases. It also holds Open Org's own help pages. Everyone signed in can see links and help; a link never widens access to the Google content behind it. ([#54](https://github.com/tomchute/open-org/issues/54))
 
@@ -93,6 +94,8 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 - [#50](https://github.com/tomchute/open-org/issues/50) Project management links
 - [#51](https://github.com/tomchute/open-org/issues/51) Install polish for pilot organisations
 - [#52](https://github.com/tomchute/open-org/issues/52) Consultant-led ARCI setup interview
+- [#62](https://github.com/tomchute/open-org/issues/62) WordPress website integration
+- [#63](https://github.com/tomchute/open-org/issues/63) Trello integration
 
 ## Out of Scope
 
@@ -114,6 +117,7 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 | FOUND-04 | Phase 1 | #4 | Pending |
 | FOUND-05 | Phase 1 | #5 | Pending |
 | FOUND-06 | Phase 1 | #6 | Pending |
+| FOUND-07 | Phase 1 | #61 | Pending |
 | BRIEF-01 | Phase 2 | #7 | Pending |
 | BRIEF-02 | Phase 2 | #8 | Pending |
 | BRIEF-03 | Phase 2 | #9 | Pending |
@@ -156,4 +160,4 @@ Each requirement has a GitHub issue under its phase's milestone. A PR that compl
 | CC-07 | Phase 6 | #59 | Pending |
 | CC-08 | Phase 7 | #60 | Pending |
 
-**Coverage:** 47 v1.0 requirements, all mapped to a phase and an issue.
+**Coverage:** 48 v1.0 requirements, all mapped to a phase and an issue.
