@@ -5,7 +5,7 @@ status: Building
 pr:
 summary: Install Open Org on your own server, sign in with Google, see your team and link everyone's Discord account.
 owner_action: Build the Docker image (#66), run the README's live checklist, and say where the branch should merge. 
-updated_sha:
+updated_sha: 1d19bc0
 ---
 
 # Phase 1: Foundation
@@ -70,6 +70,7 @@ Built and reviewed on the branch `claude/festive-planck-ckfoon`; not merged, bec
 - A sync that fails, stops part-way or comes back empty never deactivates anyone.
 - A broken Control Centre panel shows an error in its own box and leaves the rest of the page working.
 - Two independent reviews found three serious faults before anyone used it (Discord linking blocked by the browser, a sync fault that would have stopped later syncs, a database upgrade fault that could have deleted linked accounts). All three are fixed with tests.
+- A final review found that a stranger could have blocked everyone from signing in by flooding the sign-in page; fixed with a test (#71).
 - Not yet proved: the Docker image (#66), the automated checks on GitHub (#67), and anything that needs a real Google, Discord or Claude account.
 
 ## Details

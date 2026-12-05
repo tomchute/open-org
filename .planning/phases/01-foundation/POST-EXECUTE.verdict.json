@@ -4,7 +4,14 @@
   "verdict": "FIX-BEFORE-MERGE",
   "sha": "1e3fe6aca68cb0a4b28f089c5799e49d13207091",
   "date": "2026-12-05",
-  "profile": ["claude-api", "discord", "google-workspace", "node", "sqlite", "typescript"],
+  "profile": [
+    "claude-api",
+    "discord",
+    "google-workspace",
+    "node",
+    "sqlite",
+    "typescript"
+  ],
   "gates_run": [
     "code-review-and-quality",
     "code-simplification",
@@ -25,8 +32,16 @@
     "documentation-and-adrs": "PROCEED",
     "deprecation-and-migration": "PROCEED"
   },
-  "findings_by_severity": { "critical": 0, "high": 0, "medium": 1, "low": 1, "nit": 2 },
-  "blocking_findings": ["S-1: anonymous visitors can exhaust the global 1000 live Google sign-in attempt cap and block all sign-ins (src/modules/auth/routes.tsx:45, :99-111)"],
+  "findings_by_severity": {
+    "critical": 0,
+    "high": 0,
+    "medium": 1,
+    "low": 1,
+    "nit": 2
+  },
+  "blocking_findings": [
+    "S-1: anonymous visitors can exhaust the global 1000 live Google sign-in attempt cap and block all sign-ins (src/modules/auth/routes.tsx:45, :99-111)"
+  ],
   "checks": {
     "typecheck": "clean",
     "lint": "clean",
@@ -36,12 +51,43 @@
   },
   "issues_filed": [],
   "issues_to_file": [
-    { "title": "Anonymous visitors can block all Google sign-ins by exhausting the 1,000 live sign-in attempt cap", "labels": ["bug", "phase-1", "found-in:phase-1", "stack:node", "P1"] },
-    { "title": "Owner view: Phase 1 page describes a work-health panel that Phase 1 does not have", "labels": ["tech-debt", "phase-1", "found-in:phase-1", "P3"] }
+    {
+      "title": "Anonymous visitors can block all Google sign-ins by exhausting the 1,000 live sign-in attempt cap",
+      "labels": [
+        "bug",
+        "phase-1",
+        "found-in:phase-1",
+        "stack:node",
+        "P1"
+      ]
+    },
+    {
+      "title": "Owner view: Phase 1 page describes a work-health panel that Phase 1 does not have",
+      "labels": [
+        "tech-debt",
+        "phase-1",
+        "found-in:phase-1",
+        "P3"
+      ]
+    }
   ],
-  "related_issues": [66, 67, 68, 69, 70],
-  "owner_view": { "phase_file": "docs/owner/phases/01-foundation.md", "page": null, "updated": false },
+  "related_issues": [
+    66,
+    67,
+    68,
+    69,
+    70
+  ],
+  "owner_view": {
+    "phase_file": "docs/owner/phases/01-foundation.md",
+    "page": null,
+    "updated": false
+  },
   "produced_by": "hand review by an independent checker; not written by gate-check; gates applied in-process (no gate subagents); no phase-issue, owner-view or gsd-sdk available, so no issues filed and docs/owner/ not updated",
   "sha_note": "the reviewed head 1e3fe6a; this verdict and POST-EXECUTE-REVIEW.md are uncommitted on top of it",
-  "report": ".planning/phases/01-foundation/POST-EXECUTE-REVIEW.md"
+  "report": ".planning/phases/01-foundation/POST-EXECUTE-REVIEW.md",
+  "follow_up": {
+    "fixed_sha": "1d19bc0e3cff8517bfe01d1f6a65d11464cd2861",
+    "note": "S-1 (#71) fixed after the verdict by keeping Google sign-in attempts in a signed cookie; 697 tests pass, typecheck, lint, build and traceability clean. The fix was read by the orchestrator, not re-reviewed by a second independent gate. D-1 (#72) corrected in the owner view."
+  }
 }

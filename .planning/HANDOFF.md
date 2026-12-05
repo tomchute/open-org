@@ -125,3 +125,11 @@ Standing facts for this run:
 - Next: merge fix branch, full suite + build here, push; file unfixed findings as issues; close-out (owner view #65, STATE, requirement issues commented not closed, since nothing is merged to a default branch or live); /post-execute (Opus), which also checks the fixes.
 - Do not remove: worktree p1-fix until merged.
 - Waiting on owner: nothing yet.
+
+## STATE (12) 2026-12-05
+
+- Close-out done: owner view (Phase 1 Building), ROADMAP plans, STATE.
+- /post-execute (Opus, by hand, no gate-check): FIX-BEFORE-MERGE at 1e3fe6a. One medium finding S-1 (#71: anonymous flood of /auth/google/start blocked all sign-ins), one low D-1 (#72, owner view), two nits added to #70.
+- S-1 fixed (signed login cookie, cap removed) and merged at 1d19bc0; 697 tests, typecheck, lint, build, traceability clean. Fix read by the orchestrator only; a second gate pass has not been run.
+- Not merged: no `main`. Owner: #66 Docker, #67 CI, live checklist, #68, #69, where to merge.
+- Next: Phase 2 planning, after spike #64 and the parked owner questions in the Morning list.

@@ -17,8 +17,8 @@ progress:
 
 **Milestone:** v1.0 Decisions, meetings and the daily brief
 **Current phase:** 1 — Foundation
-**Status:** Phase 1 built (9/9 plans), code-reviewed and fixed on `claude/festive-planck-ckfoon`; post-execute review pending. Not merged (no `main`), not installed.
-**Detail:** 696 tests pass; 78 of 79 acceptance criteria fully covered, AC-1.1 partly (container layer needs Docker, #66). Phase 2 is specced; its planning waits on spike #64 and the owner questions in HANDOFF.md.
+**Status:** Phase 1 built (9/9 plans), code-reviewed and fixed on `claude/festive-planck-ckfoon`; post-execute verdict FIX-BEFORE-MERGE, its one blocking finding (#71) since fixed. Not merged (no `main`), not installed.
+**Detail:** 697 tests pass; 78 of 79 acceptance criteria fully covered, AC-1.1 partly (container layer needs Docker, #66). Phase 2 is specced; its planning waits on spike #64 and the owner questions in HANDOFF.md.
 
 ## Pending owner
 
