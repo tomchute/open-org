@@ -3,12 +3,12 @@ import type { Server } from "node:http";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { serve } from "@hono/node-server";
-import { createAnthropicPort } from "./adapters/anthropic/index.js";
-import { createDiscordPort } from "./adapters/discord/index.js";
-import { createGoogleDirectoryPort } from "./adapters/google/directory.js";
-import { createGoogleSignInPort } from "./adapters/google/signin.js";
+import { createAnthropicPort, type AnthropicPortOptions } from "./adapters/anthropic/index.js";
+import { createDiscordPort, type DiscordPortOptions } from "./adapters/discord/index.js";
+import { createGoogleDirectoryPort, type GoogleDirectoryOptions } from "./adapters/google/directory.js";
+import { createGoogleSignInPort, type GoogleSignInOptions } from "./adapters/google/signin.js";
 import { configProblemLines, type Io } from "./cli.js";
-import { loadConfig, secretValues } from "./config/index.js";
+import { loadConfig, secretValues, type Config } from "./config/index.js";
 import { openDatabase, type Db } from "./db/connection.js";
 import { DATABASE_FILE } from "./db/backup.js";
 import { migrate } from "./db/migrate.js";
@@ -18,9 +18,47 @@ import type { Ports } from "./ports/index.js";
 import type { AppModule } from "./web/module.js";
 import { createApp, type OpenOrg } from "./web/app.js";
 
+/** Options layered over what the configuration gives each real adapter (tests inject transports and clients). */
+export interface AdapterOverrides {
+  googleSignIn?: Partial<GoogleSignInOptions>;
+  googleDirectory?: Partial<GoogleDirectoryOptions>;
+  discord?: Partial<DiscordPortOptions>;
+  anthropic?: AnthropicPortOptions;
+}
+
+/**
+ * Builds the real adapters from the configuration: the one place that names each factory and what it is given.
+ * Constructing them makes no network call. `run()` uses it, and so does the wiring test, so a wrong factory
+ * argument fails a test (B-5).
+ */
+export function buildPorts(config: Config, clock: Clock, overrides: AdapterOverrides = {}): Ports {
+  return {
+    googleSignIn: createGoogleSignInPort({
+      clientId: config.google.clientId,
+      clientSecret: config.google.clientSecret,
+      ...overrides.googleSignIn,
+    }),
+    googleDirectory: createGoogleDirectoryPort({
+      serviceAccountKey: config.google.serviceAccountKey,
+      delegatedAdminEmail: config.google.delegatedAdminEmail,
+      ...overrides.googleDirectory,
+    }),
+    discord: createDiscordPort({
+      botToken: config.discord.botToken,
+      clientId: config.discord.clientId,
+      clientSecret: config.discord.clientSecret,
+      ...overrides.discord,
+    }),
+    claude: createAnthropicPort(overrides.anthropic),
+    clock,
+  };
+}
+
 export interface RunOptions {
   /** Replace the real service adapters (tests pass fakes). */
   ports?: Ports;
+  /** Used when `ports` is not given: options layered over the real adapters (tests inject transports). */
+  adapters?: AdapterOverrides;
   clock?: Clock;
   /** Replace the logger (tests). It must redact secrets itself. */
   log?: Logger;
@@ -84,20 +122,7 @@ export async function run(env: Record<string, string | undefined>, io: Io, opts:
     migrate(db);
     const log = opts.log ?? createLogger({ redact: secretValues(config) });
     const clock = opts.clock ?? systemClock;
-    const ports: Ports = opts.ports ?? {
-      googleSignIn: createGoogleSignInPort({ clientId: config.google.clientId, clientSecret: config.google.clientSecret }),
-      googleDirectory: createGoogleDirectoryPort({
-        serviceAccountKey: config.google.serviceAccountKey,
-        delegatedAdminEmail: config.google.delegatedAdminEmail,
-      }),
-      discord: createDiscordPort({
-        botToken: config.discord.botToken,
-        clientId: config.discord.clientId,
-        clientSecret: config.discord.clientSecret,
-      }),
-      claude: createAnthropicPort(),
-      clock,
-    };
+    const ports: Ports = opts.ports ?? buildPorts(config, clock, opts.adapters);
     // No `authenticator` here: the auth module supplies the real one. That option exists for tests only.
     app = await createApp({ config, ports, db, clock, log, ...(opts.modules ? { modules: opts.modules } : {}) });
     await app.start();

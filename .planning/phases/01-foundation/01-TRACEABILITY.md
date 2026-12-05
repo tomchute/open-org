@@ -6,7 +6,7 @@ Test locations are given as `plan.task: file` (paths relative to the repository 
 
 | AC | Built and proved in |
 |---|---|
-| AC-1.1 | 09.T4: `test/integration/readme-boot.test.ts` (layer a, offline). Layer b (one volume, non-root, 30 s health): 09.T3 `scripts/container-smoke.sh`, CI job `container`. Supporting: 01.T5a `src/web/app.test.ts` (healthz), 05.T4 `src/modules/auth/routes.test.tsx` |
+| AC-1.1 | 09.T4: `test/integration/readme-boot.test.ts` (layer a, offline, with fake ports; and, from the review fix B-5, with the real adapter factories built from the template, no network). The checker reports AC-1.1 as PARTIAL: covered by tests except the container layer, which needs Docker. Layer b (one volume, non-root, 30 s health): 09.T3 `scripts/container-smoke.sh`, CI job `container`. Supporting: 01.T5a `src/web/app.test.ts` (healthz), 05.T4 `src/modules/auth/routes.test.tsx` |
 | AC-1.2 | 01.T2 `src/config/config.test.ts`; 09.T2 `src/main.test.ts`; 09.T1 `src/cli.test.ts` |
 | AC-1.3 | 09.T1 `src/db/backup.test.ts`, `src/cli.test.ts`; 09.T4 `test/integration/restore.test.ts` |
 | AC-1.4 | removed (D-13) |
