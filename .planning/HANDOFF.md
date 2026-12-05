@@ -97,3 +97,12 @@ Standing facts for this run:
 - Next: merge wave 3, full suite, push; wave 4 (plans 08, 09; 09 runs the build and the container smoke); then code review (Opus) → fixer → close-out (owner view, #65) → /post-execute (Opus).
 - Do not remove: worktrees p1-05, p1-06, p1-07 until merged.
 - Waiting on owner: nothing.
+
+## STATE 2026-12-05 (9) — wave 3 merged, wave 4 building
+
+- Plans 05, 06, 07 merged (no conflicts) at 6b93efb and pushed. Main checkout: typecheck and lint clean, 273 tests pass (39 files).
+- For the fixer after code review: People page shows no notice after "Sync now" (`REGISTRY_MESSAGES` lacks `sync_ok` / `sync_failed`; plan 02's file). Plan 06 inserts its `activity_log` row directly because `HistoryKind` has no `discord.message`.
+- Running (2 Sonnet builders, parallel): plan 08 status panel and whole-system sweeps (`/home/user/worktrees/p1-08`, symlinked node_modules); plan 09 main, CLI, Docker, README, CI (`p1-09`, its own `npm ci` so it may build). Docker daemon may not be running here; 09 reports plainly if the image was never built.
+- Next: merge wave 4, full suite + build here, push → code review (Opus) → fixer (Sonnet) → close-out: owner view (#65), requirement issues, STATE → /post-execute (Opus).
+- Do not remove: worktrees p1-08, p1-09 until merged.
+- Waiting on owner: nothing.
