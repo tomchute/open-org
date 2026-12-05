@@ -17,7 +17,9 @@ Claude doing the administration. The first organisation to use it is the owner's
 ## Where things stand
 
 Milestone v1.0 (Decisions, meetings and the daily brief) is planned in seven phases. Nothing is
-built. Phase 1 (Foundation) is being specced and planned. Nothing waits on the owner.
+built. Phase 1 (Foundation) is built and reviewed on a branch but not merged or installed, so nothing is
+live. Waiting on the owner: build the Docker image, run the live checklist against real Google,
+Discord and Claude accounts, and say where the branch merges. Phase 2 (Daily brief) is specced.
 
 ## What people can do today
 

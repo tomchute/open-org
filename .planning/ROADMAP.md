@@ -43,7 +43,19 @@ are in `REQUIREMENTS.md`.
   7. The user registry holds one record per Workspace user with their Google ID, with linked Discord, WordPress and Trello accounts, each storing a username and that tool's user ID. A person links their own Discord account and an admin can only remove it; an admin adds, changes and removes WordPress and Trello links. Looking a person up by any of those IDs returns the same record. A person can see their own record but not anyone else's linked accounts.
   8. After sign-in everyone lands on the Control Centre: it lists the links the admin has added to Drive folders, calendars and Discord channels, and Open Org's help pages. Admins also see connection status for Google, Discord and Claude and reach settings; other roles see neither.
 
-**Plans**: TBD
+**Plans**: 9 plans in 4 waves
+
+Plans:
+
+- [x] 01-01-PLAN.md — Skeleton: toolchain, configuration, database, ports and fakes, web shell and seams (wave 1)
+- [x] 01-02-PLAN.md — User registry, linked accounts, people pages (wave 2)
+- [x] 01-03-PLAN.md — Settings, Claude check, Anthropic adapter (wave 2)
+- [x] 01-04-PLAN.md — Control Centre home, links, help (wave 2)
+- [x] 01-05-PLAN.md — Sign-in, sessions, first Admin, Google sign-in adapter (wave 3)
+- [x] 01-06-PLAN.md — Discord link, messaging, settings, adapter (wave 3)
+- [x] 01-07-PLAN.md — Directory sync, reconcile, directory adapter (wave 3)
+- [x] 01-08-PLAN.md — Status panel, whole-system sweeps, traceability checker (wave 4)
+- [x] 01-09-PLAN.md — Main, backup and restore CLI, Docker, README, STACK.md, CI (wave 4)
 
 ### Phase 2: Daily brief
 

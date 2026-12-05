@@ -4,7 +4,7 @@
 
 One Google Workspace organisation can record decisions, run prepared meetings and board meetings, and give every person a daily Discord brief, with a Control Centre web page for links, work health and system status. It ends with a standing map of who owns what.
 
-- Phase 1: Foundation (Planned)
+- Phase 1: Foundation (Building)
 - Phase 2: Daily brief (Planned)
 - Phase 3: Decision log (Planned)
 - Phase 4: Meetings (Planned)

@@ -1,10 +1,10 @@
 ---
 phase: 1
 milestone: v1.0
-status: Planned
+status: Building
 pr:
 summary: Install Open Org on your own server, sign in with Google, see your team and link everyone's Discord account.
-owner_action: 
+owner_action: Build the Docker image (#66), run the README's live checklist, and say where the branch should merge. 
 updated_sha:
 ---
 
@@ -20,7 +20,7 @@ The Control Centre starts here: the home page of the web UI. Everyone sees links
 
 ## Status and where it is
 
-Planned. Not yet specced or built. Its features are tracked in the [GitHub milestone](https://github.com/tomchute/open-org/milestone/1).
+Built and reviewed on the branch `claude/festive-planck-ckfoon`; not merged, because the repository has no `main` branch yet, and not installed anywhere. Every check that can run without live accounts passes. Waiting on the owner: build the Docker image (#66), run the live checklist in the README against a real Workspace, Discord server and Claude key, and decide where the branch merges.
 
 ## Decisions
 
@@ -43,6 +43,35 @@ Planned. Not yet specced or built. Its features are tracked in the [GitHub miles
 
 - **Admin**, **Board member**, **Team member**: the Control Centre shows open and overdue decisions, meeting actions and deadlines. It is not a place to add or manage tasks (owner, 2026-12-05).
 
+### Secrets are set at install, never typed into a page
+
+- **Admin**: supplies the Google, Discord and Claude secrets, the Workspace domain, the public address and the first admin's email when installing. Settings shows whether each is working and has a test button; it never shows a secret (2026-12-05).
+- **Board member**, **Team member**: No visible change.
+
+### Each person links their own Discord account
+
+- **Board member**, **Team member**: link Discord from their own page by signing in to Discord, and must be a member of the organisation's server. One Discord, one WordPress and one Trello account each.
+- **Admin**: can remove a Discord link but not create one; enters WordPress and Trello links.
+
+### Leavers lose access at the next sync
+
+- **Admin**: the directory syncs hourly and on "Sync now". Someone suspended or removed in Workspace becomes inactive; their record and links are kept and come back if they return. The first admin is treated like anyone else, and regains the admin role when Open Org next starts if every admin has gone.
+- **Board member**, **Team member**: someone in the domain who is not yet in the team list cannot sign in until the next sync.
+
+### Restore needs Open Org stopped first
+
+- **Admin**: the restore command says to stop Open Org first and does not check; it refuses a file that is not an Open Org backup.
+- **Board member**, **Team member**: No visible change.
+
 ## Safeguards
 
-None yet; added by the phase's reviews.
+- Every page and action is checked for each role by a test that walks all routes; a new page with no stated rule fails the test.
+- Every form that changes something is protected against forged requests, and no page, log or backup contains a secret; both are checked across the whole app.
+- A sync that fails, stops part-way or comes back empty never deactivates anyone.
+- A broken Control Centre panel shows an error in its own box and leaves the rest of the page working.
+- Two independent reviews found three serious faults before anyone used it (Discord linking blocked by the browser, a sync fault that would have stopped later syncs, a database upgrade fault that could have deleted linked accounts). All three are fixed with tests.
+- Not yet proved: the Docker image (#66), the automated checks on GitHub (#67), and anything that needs a real Google, Discord or Claude account.
+
+## Details
+
+Open questions for the owner: whether a reassigned email address should be able to sign in before the next sync (#68), and whether a sync should stop before deactivating many people at once (#69).
