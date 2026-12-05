@@ -165,4 +165,29 @@ describe("runCli", () => {
     expect(io2.err_.join("\n")).toContain("The restore failed:");
     expect(io2.all.join("\n")).not.toContain(SENTINELS.sessionSecret);
   });
+
+  it("B-18 check-config reports an unedited .env.example placeholder as invalid, by variable name and without echoing it", async () => {
+    const env = {
+      OPEN_ORG_BASE_URL: "https://open-org.example.org",
+      OPEN_ORG_WORKSPACE_DOMAIN: "example.org",
+      OPEN_ORG_FIRST_ADMIN_EMAIL: "first.admin@example.org",
+      GOOGLE_CLIENT_ID: "client-id-example",
+      GOOGLE_CLIENT_SECRET: "replace-with-the-oauth-client-secret",
+      GOOGLE_SERVICE_ACCOUNT_KEY: JSON.stringify({ client_email: "svc@project-example.iam.example.test", private_key: "replace-with-the-private-key" }),
+      GOOGLE_DELEGATED_ADMIN_EMAIL: "directory.admin@example.org",
+      DISCORD_BOT_TOKEN: SENTINELS.discordBotToken,
+      DISCORD_CLIENT_ID: "1001",
+      DISCORD_CLIENT_SECRET: SENTINELS.discordClientSecret,
+      OPEN_ORG_SESSION_SECRET: SENTINELS.sessionSecret,
+    };
+    const io = capture();
+    expect(await runCli(["check-config"], env, io)).toBe(1);
+    expect(io.err_).toEqual([
+      "Invalid: GOOGLE_CLIENT_SECRET: still the placeholder from .env.example; replace it with your own value",
+      "Invalid: GOOGLE_SERVICE_ACCOUNT_KEY: still the placeholder from .env.example; replace it with your own value",
+    ]);
+    expect(io.all.join("\n")).not.toContain("replace-with-the");
+    const fixed = capture();
+    expect(await runCli(["check-config"], { ...env, GOOGLE_CLIENT_SECRET: SENTINELS.googleClientSecret, GOOGLE_SERVICE_ACCOUNT_KEY: JSON.stringify({ client_email: "svc@project-example.iam.example.test", private_key: SENTINELS.privateKey }) }, fixed)).toBe(0);
+  });
 });

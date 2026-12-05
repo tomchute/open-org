@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadConfig, SECRET_NAMES, secretValues, type LoadConfigResult } from "./config/index.js";
+import { loadConfig, placeholderVariables, SECRET_NAMES, secretValues, type LoadConfigResult } from "./config/index.js";
 import { makeRedactor } from "./log.js";
 import { backupDatabase, DATABASE_FILE, fileTimestamp, restoreDatabase } from "./db/backup.js";
 import { openDatabase } from "./db/connection.js";
@@ -124,7 +124,10 @@ export async function runCli(argv: string[], env: Record<string, string | undefi
     case "restore":
       return restore(dataDir, args, io, now());
     case "check-config": {
-      const lines = configProblemLines(loadConfig(env));
+      const lines = [
+        ...configProblemLines(loadConfig(env)),
+        ...placeholderVariables(env).map((name) => `Invalid: ${name}: still the placeholder from .env.example; replace it with your own value`),
+      ];
       if (lines.length === 0) {
         io.out("The configuration is complete.");
         return 0;

@@ -147,7 +147,7 @@ environment (or in a file named by `<NAME>_FILE`), never in the database, a back
 | `DISCORD_BOT_TOKEN` | yes | yes | The bot token from step 4. |
 | `DISCORD_CLIENT_ID` | no | yes | The Discord application ID from step 4. |
 | `DISCORD_CLIENT_SECRET` | yes | yes | The Discord client secret from step 4. |
-| `OPEN_ORG_SESSION_SECRET` | yes | yes | A long random string that signs sign-in sessions. Make one with `openssl rand -hex 32`. |
+| `OPEN_ORG_SESSION_SECRET` | yes | yes | A random string of at least 32 characters that signs sign-in sessions. Make one with `openssl rand -hex 32`. |
 | `ANTHROPIC_API_KEY` | yes | no | Your Anthropic API key (step 5). |
 | `OPEN_ORG_CLAUDE_MODEL` | no | no | The Claude model ID for the connection test. No default in code. |
 | `OPEN_ORG_DATA_DIR` | no | no | Where the database lives. Default `/data`; the container already sets it. |
@@ -158,7 +158,8 @@ Each secret can instead be supplied as `<NAME>_FILE`, the path of a file holding
 `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=/run/secrets/google_key` with Docker or Compose secrets). If both are set the
 plain variable wins. Starting with a required variable missing or malformed stops Open Org at once with a
 plain message naming the **variable** (never its value). You can check without starting it:
-`docker run --rm --env-file .env open-org node dist/cli.js check-config`.
+`docker run --rm --env-file .env open-org node dist/cli.js check-config`. It also reports any value still
+holding a `replace-with-...` placeholder from `.env.example`.
 
 To put the key file's contents on one line in `.env`, run this yourself (it is not part of the scripted
 install, because it needs your real file):

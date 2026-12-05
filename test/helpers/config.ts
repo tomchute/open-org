@@ -7,7 +7,7 @@ export const SENTINELS = {
   discordBotToken: "SENTINEL-discord-bot-token-0003",
   discordClientSecret: "SENTINEL-discord-client-secret-0004",
   anthropicApiKey: "sk-ant-TEST-0000",
-  sessionSecret: "SENTINEL-session-secret-0005",
+  sessionSecret: "SENTINEL-session-secret-0005-0123456789",
 } as const;
 
 /** A complete Config with example.org values. Override any top-level field. */

@@ -14,6 +14,8 @@ export interface Config {
     clientId: string;
     clientSecret: string;
     serviceAccountKey: { client_email: string; private_key: string; [k: string]: unknown };
+    /** The key exactly as given (for redaction only; it can differ from the parsed form in spacing and escapes). */
+    serviceAccountKeyText?: string;
     delegatedAdminEmail: string;
   };
   discord: { botToken: string; clientId: string; clientSecret: string };
@@ -26,6 +28,8 @@ export type LoadConfigResult =
   | { ok: false; missing: string[]; invalid: { name: string; reason: string }[] };
 
 /** Node turns a timer delay above 2^31-1 ms (about 24.8 days) into 1 ms, so the upper bound must stay far below it. */
+/** A shorter secret would make a weak signing key and, once redacted, would blank common letters from every log line. */
+export const MIN_SESSION_SECRET_LENGTH = 32;
 export const MIN_SYNC_INTERVAL_MINUTES = 5;
 export const MAX_SYNC_INTERVAL_MINUTES = 1440;
 
@@ -132,7 +136,11 @@ export function loadConfig(
   const botToken = secret("DISCORD_BOT_TOKEN", true);
   const discordClientId = required("DISCORD_CLIENT_ID");
   const discordClientSecret = secret("DISCORD_CLIENT_SECRET", true);
-  const sessionSecret = secret("OPEN_ORG_SESSION_SECRET", true);
+  let sessionSecret = secret("OPEN_ORG_SESSION_SECRET", true);
+  if (sessionSecret !== undefined && sessionSecret.length < MIN_SESSION_SECRET_LENGTH) {
+    bad("OPEN_ORG_SESSION_SECRET", `must be at least ${MIN_SESSION_SECRET_LENGTH} characters (make one with: openssl rand -hex 32)`);
+    sessionSecret = undefined;
+  }
 
   const apiKey = secret("ANTHROPIC_API_KEY", false);
   const model = plain("OPEN_ORG_CLAUDE_MODEL"); // no default (D-20)
@@ -169,7 +177,7 @@ export function loadConfig(
       syncIntervalMinutes,
       workspaceDomain,
       firstAdminEmail,
-      google: { clientId, clientSecret: googleClientSecret, serviceAccountKey, delegatedAdminEmail },
+      google: { clientId, clientSecret: googleClientSecret, serviceAccountKey, delegatedAdminEmail, ...(keyRaw === undefined ? {} : { serviceAccountKeyText: keyRaw }) },
       discord: { botToken, clientId: discordClientId, clientSecret: discordClientSecret },
       anthropic: { apiKey, model },
       sessionSecret,
@@ -177,9 +185,13 @@ export function loadConfig(
   };
 }
 
-/** Every secret value in a loaded config, for redaction. */
+/**
+ * Every secret value in a loaded config, for redaction, with the other forms it can take in a log or an error:
+ * the service-account key as given and with its private key JSON-escaped, the base64 `id:secret` pairs of an HTTP
+ * Basic header, and URL-encoded values (A-8).
+ */
 export function secretValues(config: Config): string[] {
-  const values = [
+  const base = [
     config.google.clientSecret,
     JSON.stringify(config.google.serviceAccountKey),
     config.google.serviceAccountKey.private_key,
@@ -187,6 +199,41 @@ export function secretValues(config: Config): string[] {
     config.discord.clientSecret,
     config.anthropic.apiKey,
     config.sessionSecret,
-  ];
-  return values.filter((v): v is string => typeof v === "string" && v !== "");
+  ].filter((v): v is string => typeof v === "string" && v !== "");
+  const extra: string[] = [];
+  if (config.google.serviceAccountKeyText) extra.push(config.google.serviceAccountKeyText);
+  extra.push(JSON.stringify(config.google.serviceAccountKey.private_key).slice(1, -1));
+  extra.push(Buffer.from(`${config.google.clientId}:${config.google.clientSecret}`).toString("base64"));
+  extra.push(Buffer.from(`${config.discord.clientId}:${config.discord.clientSecret}`).toString("base64"));
+  for (const v of base) {
+    const encoded = encodeURIComponent(v);
+    if (encoded !== v) extra.push(encoded);
+  }
+  return [...new Set([...base, ...extra])].filter((v) => v !== "");
+}
+
+const PLACEHOLDER_PREFIX = "replace-with-";
+
+/**
+ * Names of variables that still hold the placeholder from `.env.example` (B-18). Used by `check-config` only: a
+ * start-up check would refuse the example file that the README boot test and the container smoke test use.
+ */
+export function placeholderVariables(env: Env): string[] {
+  const names = ["GOOGLE_CLIENT_SECRET", "GOOGLE_SERVICE_ACCOUNT_KEY", "DISCORD_BOT_TOKEN", "DISCORD_CLIENT_SECRET", "OPEN_ORG_SESSION_SECRET", "ANTHROPIC_API_KEY"];
+  const found: string[] = [];
+  for (const name of names) {
+    const v = env[name];
+    if (v === undefined) continue;
+    let value = v.trim();
+    if (name === "GOOGLE_SERVICE_ACCOUNT_KEY") {
+      try {
+        const key = JSON.parse(value) as { private_key?: unknown };
+        if (typeof key.private_key === "string") value = key.private_key;
+      } catch {
+        // not JSON: the normal check reports it
+      }
+    }
+    if (value.startsWith(PLACEHOLDER_PREFIX)) found.push(name);
+  }
+  return found;
 }

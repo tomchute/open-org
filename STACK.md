@@ -102,7 +102,7 @@ Names only; values never appear in the repo. `loadConfig` (`src/config/index.ts`
 | `DISCORD_BOT_TOKEN` | yes | yes | none |
 | `DISCORD_CLIENT_ID` | no | yes | none |
 | `DISCORD_CLIENT_SECRET` | yes | yes | none |
-| `OPEN_ORG_SESSION_SECRET` | yes | yes | none |
+| `OPEN_ORG_SESSION_SECRET` | yes | yes | none (at least 32 characters) |
 | `ANTHROPIC_API_KEY` | yes | no | none |
 | `OPEN_ORG_CLAUDE_MODEL` | no | no | none (D-20) |
 | `OPEN_ORG_DATA_DIR` | no | no | `/data` |
