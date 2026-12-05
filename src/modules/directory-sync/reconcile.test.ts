@@ -209,14 +209,26 @@ describe("reconcile", () => {
     expect(getPerson(db, local.id)).toMatchObject({ active: true, googleId: null });
   });
 
-  it("a keep-active email is not deactivated by absence but is still deactivated when the directory lists it as suspended", () => {
+  it("A-2 a first-Admin address that comes back under a new Google ID does not stop the sync: the old record is email_reused and the new one is created", () => {
+    const db = makeTestDb();
+    reconcile(db, [user(1), user(2)], T0);
+    const old = findByDirectoryId(db, "gid-1")!;
+    setRole(db, old.id, old.id, "admin", T0);
+    // The account was deleted and re-created (or the address was given to someone else): same email, new ID.
+    const counts = reconcile(db, [user(9, { primaryEmail: "user1@example.org" }), user(2)], T1);
+    expect(counts).toMatchObject({ created: 1, deactivated: 1 });
+    expect(getPerson(db, old.id)).toMatchObject({ active: false });
+    expect(findByEmail(db, "user1@example.org")).toMatchObject({ googleId: "gid-9", active: true, role: "team" });
+  });
+
+  it("A-2 a first Admin deleted from the directory is deactivated like anyone else and loses their session", () => {
     const db = makeTestDb();
     reconcile(db, [user(1), user(2)], T0);
     const p = findByDirectoryId(db, "gid-1")!;
-    reconcile(db, [user(2)], T1, { keepActiveEmails: ["USER1@example.org"] });
-    expect(getPerson(db, p.id)?.active).toBe(true);
-    reconcile(db, [user(1, { suspended: true }), user(2)], "2026-01-05T11:00:00.000Z", { keepActiveEmails: ["user1@example.org"] });
+    setRole(db, p.id, p.id, "admin", T0);
+    addSession(db, p.id);
+    reconcile(db, [user(2)], T1);
     expect(getPerson(db, p.id)?.active).toBe(false);
-    expect(findByEmail(db, "user2@example.org")?.active).toBe(true);
+    expect(db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE person_id = ?").get(p.id)).toEqual({ n: 0 });
   });
 });

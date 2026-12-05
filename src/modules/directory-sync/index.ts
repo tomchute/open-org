@@ -7,7 +7,7 @@ export function createDirectorySyncModule(): AppModule {
   let timer: { stop(): void } | undefined;
 
   const trigger = (ctx: ModuleContext) => {
-    runSync({ db: ctx.db, ports: ctx.ports, clock: ctx.clock, log: ctx.log, firstAdminEmail: ctx.config.firstAdminEmail }).catch((err: unknown) => {
+    runSync({ db: ctx.db, ports: ctx.ports, clock: ctx.clock, log: ctx.log }).catch((err: unknown) => {
       // runSync reports failures as results; this only catches a bug, and never throws into the timer.
       ctx.log.error("Directory sync crashed", { error: err });
     });

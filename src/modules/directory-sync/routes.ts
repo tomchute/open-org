@@ -11,7 +11,6 @@ export function registerRoutes(ctx: ModuleContext): void {
       ports: ctx.ports,
       clock: ctx.clock,
       log: ctx.log,
-      firstAdminEmail: ctx.config.firstAdminEmail,
     });
     if (result.ok) return respond(c, { json: { ok: true, counts: result.counts }, redirectTo: "/people", msg: "sync_ok" });
     return respond(c, { status: 502, json: { ok: false, reason: result.reason }, redirectTo: "/people", msg: "sync_failed" });

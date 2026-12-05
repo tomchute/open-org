@@ -12,8 +12,6 @@ export interface SyncDeps {
   ports: Pick<Ports, "googleDirectory">;
   clock: Clock;
   log: Logger;
-  /** Never deactivated by a sync that does not list them. */
-  firstAdminEmail?: string;
 }
 
 export const JOB = "directory-sync";
@@ -114,9 +112,7 @@ async function doSync(deps: SyncDeps): Promise<SyncResult> {
 
   try {
     const now = stamp();
-    const counts = reconcile(db, snapshot, now, {
-      keepActiveEmails: deps.firstAdminEmail === undefined ? [] : [deps.firstAdminEmail],
-    });
+    const counts = reconcile(db, snapshot, now);
     recordSuccess(db, now, summary(counts));
     log.info("Directory sync finished", { ...counts });
     return { ok: true, counts };
