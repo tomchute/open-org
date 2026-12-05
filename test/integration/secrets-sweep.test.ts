@@ -8,6 +8,7 @@ import { buildTestApp, type TestClient } from "../helpers/app.js";
 import { SENTINELS } from "../helpers/config.js";
 import { signIn, startSignIn } from "../helpers/sign-in.js";
 import fs from "node:fs";
+import { unlistedWildcardRoutes } from "../helpers/routes.js";
 import os from "node:os";
 import path from "node:path";
 import { runCli } from "../../src/cli.js";
@@ -284,6 +285,10 @@ describe("secrets", () => {
     const page = await (await admin.get("/settings")).text();
     expect(page).toMatch(/Present|Missing/);
     expect(leaks()).toEqual([]);
+  });
+
+  it("B-16 the sweep visits every route: none is on ALL or under a wildcard unless it is a known middleware entry", () => {
+    expect(unlistedWildcardRoutes(t.app.hono.routes)).toEqual([]);
   });
 
   it("no registered route returns the service-account key to any actor", () => {
