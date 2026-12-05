@@ -1,0 +1,17 @@
+# Copy to docker-compose.yml next to your .env file. One container, one data volume, one instance only.
+services:
+  open-org:
+    image: open-org            # build it first: docker build -t open-org .
+    container_name: open-org
+    restart: unless-stopped
+    env_file: .env
+    ports:
+      - "127.0.0.1:3000:3000"  # only your reverse proxy on this host reaches it
+    volumes:
+      - open-org-data:/data    # the only volume: the database and its backups
+    read_only: true            # the image cannot be changed while it runs
+    tmpfs:
+      - /tmp
+
+volumes:
+  open-org-data:
