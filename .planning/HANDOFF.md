@@ -133,3 +133,4 @@ Standing facts for this run:
 - S-1 fixed (signed login cookie, cap removed) and merged at 1d19bc0; 697 tests, typecheck, lint, build, traceability clean. Fix read by the orchestrator only; a second gate pass has not been run.
 - Not merged: no `main`. Owner: #66 Docker, #67 CI, live checklist, #68, #69, where to merge.
 - Next: Phase 2 planning, after spike #64 and the parked owner questions in the Morning list.
+- Flaky: 1 of 697 failed once in 13 full runs, not identified, not reproduced (#73).

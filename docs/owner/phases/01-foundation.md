@@ -71,6 +71,7 @@ Built and reviewed on the branch `claude/festive-planck-ckfoon`; not merged, bec
 - A broken Control Centre panel shows an error in its own box and leaves the rest of the page working.
 - Two independent reviews found three serious faults before anyone used it (Discord linking blocked by the browser, a sync fault that would have stopped later syncs, a database upgrade fault that could have deleted linked accounts). All three are fixed with tests.
 - A final review found that a stranger could have blocked everyone from signing in by flooding the sign-in page; fixed with a test (#71).
+- One automated test failed once in thirteen runs and has not been tracked down (#73).
 - Not yet proved: the Docker image (#66), the automated checks on GitHub (#67), and anything that needs a real Google, Discord or Claude account.
 
 ## Details
