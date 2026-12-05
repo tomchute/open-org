@@ -106,3 +106,13 @@ Standing facts for this run:
 - Next: merge wave 4, full suite + build here, push → code review (Opus) → fixer (Sonnet) → close-out: owner view (#65), requirement issues, STATE → /post-execute (Opus).
 - Do not remove: worktrees p1-08, p1-09 until merged.
 - Waiting on owner: nothing.
+
+## STATE 2026-12-05 (10) — all nine plans merged; code review running
+
+- Plans 08, 09 merged at 30b4d8a and pushed. Main checkout: typecheck, lint and build clean; 642 tests pass (49 files); traceability checker: all 79 acceptance criteria have a passing test.
+- Plan 09: built app run directly with Node answered /healthz and /login and shut down cleanly; start-up needs no network. NEVER VERIFIED: the Docker image was not built or run (no daemon here), so the Dockerfile, health check, volume ownership and the native SQLite binary on the base image are unproven. CI file never run.
+- Running (2 Opus reviewers, parallel): review A (config, web shell and middleware, sign-in, Discord, directory sync, adapters) → 01-REVIEW-A.md; review B (database, registry, settings, Control Centre, status, CLI, Docker, README, CI, sweeps) → 01-REVIEW-B.md. Both reviewing 30b4d8a.
+- Known items for the fixer: People page shows no notice after "Sync now"; plan 06 writes its activity row directly (no `discord.message` history kind); `.env.example` gives secrets as plain variables, to judge against D-13.
+- Next: fixer (Sonnet) on the review findings → full suite → close-out (owner view #65, requirement issues, STATE) → /post-execute (Opus).
+- Worktrees: none.
+- Waiting on owner: nothing. For the owner later: there is no `main`, so no PR; Docker and live checks are his.
