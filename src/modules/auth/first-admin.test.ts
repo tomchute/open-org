@@ -50,4 +50,13 @@ describe("ensureFirstAdmin", () => {
     expect(ensureFirstAdmin(db, config, NOW, log)).toBe("no_active_admin");
     expect(db.prepare("SELECT COUNT(*) AS n FROM people").get()).toEqual({ n: 0 });
   });
+
+  it("B-10 a fresh install with nobody in the registry yet logs no recovery warning; a registry with people but no usable Admin does", () => {
+    const { db, log, sink } = setup();
+    ensureFirstAdmin(db, config, NOW, log);
+    expect(sink.lines).toEqual([]);
+    insertPerson(db, { email: "someone@example.org", displayName: "Someone" }, NOW);
+    ensureFirstAdmin(db, config, NOW, log);
+    expect(sink.lines.filter((l) => l.includes('"level":"warn"'))).toHaveLength(1);
+  });
 });
