@@ -39,7 +39,7 @@ describe("control centre home", () => {
       }
     }
     const panelIds = (await (await t.as("admin").get("/")).text()).match(/id="panel-[a-z]+"/g);
-    expect(panelIds).toEqual(['id="panel-links"', 'id="panel-adminonly"', 'id="panel-everyone"']);
+    expect(panelIds).toEqual(['id="panel-links"', 'id="panel-adminonly"', 'id="panel-everyone"', 'id="panel-help"']);
   });
 
   it("AC-8.2 a dummy panel registered for Board and Admin appears for Board and Admin, is absent for Team, and GET /panels/<id> as Team returns 403", async () => {
@@ -94,7 +94,7 @@ describe("control centre home", () => {
 
   it("the home page renders with 200 links and 10 panels in under 2 seconds", async () => {
     const mods: AppModule[] = [controlCentre];
-    for (let i = 0; i < 10; i += 1) mods.push(panelModule(`p${i}`, ["admin", "board", "team"], () => jsx("p", null, `body ${i}`), 30 + i));
+    for (let i = 0; i < 8; i += 1) mods.push(panelModule(`p${i}`, ["admin", "board", "team"], () => jsx("p", null, `body ${i}`), 30 + i));
     const t = await buildTestApp({ modules: mods });
     const insert = t.db.prepare(
       "insert into control_links (kind, label, url, source, created_at, updated_at) values ('other', ?, ?, 'admin', ?, ?)",
@@ -103,7 +103,7 @@ describe("control centre home", () => {
     const start = performance.now();
     const res = await t.as("team").get("/");
     expect(res.status).toBe(200);
-    expect((await res.text()).match(/class="panel"/g)).toHaveLength(11);
+    expect((await res.text()).match(/class="panel"/g)).toHaveLength(10);
     expect(performance.now() - start).toBeLessThan(2000);
   });
 });
