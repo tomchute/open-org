@@ -88,7 +88,7 @@ function assertOpenOrgBackup(file: string, migrationsDir: string): void {
     }
   } catch (err) {
     if (err instanceof Error && (err.message === NOT_OPEN_ORG || err.message.includes("newer version"))) throw err;
-    throw new Error(NOT_OPEN_ORG);
+    throw new Error(NOT_OPEN_ORG, { cause: err });
   } finally {
     try {
       probe?.close();
