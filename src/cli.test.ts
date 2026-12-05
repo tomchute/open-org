@@ -141,4 +141,28 @@ describe("runCli", () => {
     expect(bad.err_.join("\n")).toContain("Usage:");
     expect(await runCli([], {}, capture())).toBe(2);
   });
+
+  it("B-6 a backup or restore failure that carries a secret in its message prints it redacted", async () => {
+    const dir = tmp();
+    // A destination whose parent is a file: the error names the path, and the path holds a secret on purpose.
+    const blocker = path.join(makeData(1), "backups-blocker");
+    fs.writeFileSync(blocker, "x");
+    const secretDir = path.join(blocker, SENTINELS.discordBotToken);
+    const env = { OPEN_ORG_DATA_DIR: makeData(1), DISCORD_BOT_TOKEN: SENTINELS.discordBotToken, OPEN_ORG_SESSION_SECRET: SENTINELS.sessionSecret };
+    const io = capture();
+    expect(await runCli(["backup", "--out", path.join(secretDir, "x.db")], env, io)).toBe(1);
+    expect(io.err_.join("\n")).toContain("The backup failed:");
+    expect(io.err_.join("\n")).toContain("[redacted]");
+    expect(io.all.join("\n")).not.toContain(SENTINELS.discordBotToken);
+
+    // Restore: the data directory is a file whose name holds the secret.
+    const fileAsDir = path.join(dir, SENTINELS.sessionSecret);
+    fs.writeFileSync(fileAsDir, "x");
+    const backup = path.join(dir, "b.db");
+    expect(await runCli(["backup", "--out", backup], { OPEN_ORG_DATA_DIR: makeData(1) }, capture())).toBe(0);
+    const io2 = capture();
+    expect(await runCli(["restore", backup], { ...env, OPEN_ORG_DATA_DIR: fileAsDir }, io2)).toBe(1);
+    expect(io2.err_.join("\n")).toContain("The restore failed:");
+    expect(io2.all.join("\n")).not.toContain(SENTINELS.sessionSecret);
+  });
 });

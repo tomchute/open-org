@@ -1,7 +1,8 @@
 import fs from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { loadConfig, type LoadConfigResult } from "./config/index.js";
+import { loadConfig, SECRET_NAMES, secretValues, type LoadConfigResult } from "./config/index.js";
+import { makeRedactor } from "./log.js";
 import { backupDatabase, DATABASE_FILE, fileTimestamp, restoreDatabase } from "./db/backup.js";
 import { openDatabase } from "./db/connection.js";
 import { defaultMigrationsDir } from "./db/migrate.js";
@@ -46,6 +47,21 @@ function uniqueName(dir: string, stamp: string): string {
   let file = path.join(dir, `openorg-${stamp}.db`);
   for (let n = 2; fs.existsSync(file); n++) file = path.join(dir, `openorg-${stamp}_${n}.db`);
   return file;
+}
+
+/**
+ * Redacts the secrets in this install's environment from any text the command prints (B-6). It uses the loaded
+ * configuration when that is complete, and the raw secret variables otherwise, so a half-set-up install is covered.
+ */
+function redactorFor(env: Record<string, string | undefined>): (text: string) => string {
+  const values: string[] = [];
+  for (const name of SECRET_NAMES) {
+    const v = env[name];
+    if (v !== undefined && v !== "") values.push(v);
+  }
+  const loaded = loadConfig(env);
+  if (loaded.ok) values.push(...secretValues(loaded.config));
+  return makeRedactor(values);
 }
 
 async function backup(dataDir: string, args: string[], io: Io, now: Date): Promise<number> {
@@ -97,7 +113,9 @@ async function restore(dataDir: string, args: string[], io: Io, now: Date): Prom
 }
 
 /** Runs one command. Exit codes: 0 done, 1 failed, 2 wrong usage. */
-export async function runCli(argv: string[], env: Record<string, string | undefined>, io: Io, now: () => Date = () => new Date()): Promise<number> {
+export async function runCli(argv: string[], env: Record<string, string | undefined>, rawIo: Io, now: () => Date = () => new Date()): Promise<number> {
+  const redact = redactorFor(env);
+  const io: Io = { out: (line) => rawIo.out(redact(line)), err: (line) => rawIo.err(redact(line)) };
   const [command, ...args] = argv;
   const dataDir = path.resolve(env["OPEN_ORG_DATA_DIR"] && env["OPEN_ORG_DATA_DIR"] !== "" ? env["OPEN_ORG_DATA_DIR"] : "/data");
   switch (command) {

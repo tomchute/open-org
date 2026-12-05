@@ -12,9 +12,10 @@ import { loadConfig, secretValues } from "./config/index.js";
 import { openDatabase, type Db } from "./db/connection.js";
 import { DATABASE_FILE } from "./db/backup.js";
 import { migrate } from "./db/migrate.js";
-import { createLogger, type Logger } from "./log.js";
+import { createLogger, makeRedactor, type Logger } from "./log.js";
 import type { Clock } from "./ports/clock.js";
 import type { Ports } from "./ports/index.js";
+import type { AppModule } from "./web/module.js";
 import { createApp, type OpenOrg } from "./web/app.js";
 
 export interface RunOptions {
@@ -25,6 +26,8 @@ export interface RunOptions {
   log?: Logger;
   /** Set false to build the app without opening a network port (tests). Default true. */
   listen?: boolean;
+  /** Replace module discovery (tests). */
+  modules?: AppModule[];
 }
 
 export type RunResult = { exitCode: 1 } | { exitCode: 0; app: OpenOrg; stop(): Promise<void> };
@@ -55,20 +58,23 @@ export async function run(env: Record<string, string | undefined>, io: Io, opts:
     return { exitCode: 1 };
   }
   const config = loaded.config;
+  // Every line this function prints goes through the same redaction as the logs (B-6).
+  const redact = makeRedactor(secretValues(config));
+  const err = (line: string): void => io.err(redact(line));
 
   let db: Db;
   try {
     fs.mkdirSync(config.dataDir, { recursive: true });
     fs.accessSync(config.dataDir, fs.constants.W_OK);
   } catch {
-    io.err("Invalid: OPEN_ORG_DATA_DIR: the folder cannot be created or written to");
-    io.err("Open Org did not start. Fix the settings above and start it again.");
+    err("Invalid: OPEN_ORG_DATA_DIR: the folder cannot be created or written to");
+    err("Open Org did not start. Fix the settings above and start it again.");
     return { exitCode: 1 };
   }
   try {
     db = openDatabase(path.join(config.dataDir, DATABASE_FILE));
-  } catch (err) {
-    io.err(`The database could not be opened: ${describe(err)}`);
+  } catch (e) {
+    err(`The database could not be opened: ${describe(e)}`);
     return { exitCode: 1 };
   }
 
@@ -93,7 +99,7 @@ export async function run(env: Record<string, string | undefined>, io: Io, opts:
       clock,
     };
     // No `authenticator` here: the auth module supplies the real one. That option exists for tests only.
-    app = await createApp({ config, ports, db, clock, log });
+    app = await createApp({ config, ports, db, clock, log, ...(opts.modules ? { modules: opts.modules } : {}) });
     await app.start();
     if (opts.listen !== false) {
       const handler = app;
@@ -107,8 +113,8 @@ export async function run(env: Record<string, string | undefined>, io: Io, opts:
       });
       log.info("Open Org is running", { port: config.port });
     }
-  } catch (err) {
-    io.err(`Open Org could not start: ${describe(err)}`);
+  } catch (e) {
+    err(`Open Org could not start: ${describe(e)}`);
     try {
       await app?.stop();
     } catch {
