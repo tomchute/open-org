@@ -10,6 +10,8 @@ export class FakeGoogleSignIn implements GoogleSignInPort {
   /** The scopes of every authorizeUrl call, in order. */
   readonly scopes: string[][] = [];
   private claimsByCode = new Map<string, IdClaims>();
+  /** Google's codes are single-use: a second exchange of the same code fails. */
+  private usedCodes = new Set<string>();
   private lastNonce: string | undefined;
   /** The nonce each authorisation was started with, by its PKCE challenge, as Google binds them. */
   private nonceByChallenge = new Map<string, string>();
@@ -45,7 +47,8 @@ export class FakeGoogleSignIn implements GoogleSignInPort {
   exchangeCode(p: ExchangeArgs): Promise<IdClaims> {
     this.calls.push({ method: "exchangeCode", args: [p] });
     const claims = this.claimsByCode.get(p.code);
-    if (!claims) return Promise.reject(new SignInError("invalid_code"));
+    if (!claims || this.usedCodes.has(p.code)) return Promise.reject(new SignInError("invalid_code"));
+    this.usedCodes.add(p.code);
     const out: IdClaims = { ...claims };
     // PKCE as Google does it: the verifier must hash (S256) to the challenge of an authorisation that was started.
     const challenge = createHash("sha256").update(p.codeVerifier).digest("base64url");

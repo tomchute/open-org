@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { describe, expect, it } from "vitest";
 import { buildTestApp, type TestApp } from "../../../test/helpers/app.js";
 import {
@@ -12,7 +13,7 @@ import {
 import registry from "../registry/index.js";
 import { getPerson, insertPerson, listPeople, setActive } from "../registry/people.js";
 import auth from "./index.js";
-import { MAX_LIVE_GOOGLE_ATTEMPTS } from "./routes.js";
+import { sealLoginCookie } from "./login-cookie.js";
 
 const T0 = "2026-01-01T00:00:00.000Z";
 const JSON_ACCEPT = { accept: "application/json" };
@@ -85,16 +86,33 @@ describe("sign-in routes", () => {
     // not issued here: the cookie and the query agree, but the server never made it
     const forged = await t.anonymous.get("/auth/google/callback?state=forged-state&code=c-1", { headers: { cookie: `${LOGIN_COOKIE_NAME}=forged-state` } });
     expect(forged.status).toBe(403);
+    // tampered: a valid cookie with one character of its body changed no longer matches its MAC
+    const tamperedValue = a.loginCookie.slice(LOGIN_COOKIE_NAME.length + 1);
+    const flipped = (tamperedValue[0] === "A" ? "B" : "A") + tamperedValue.slice(1);
+    const tampered = await t.anonymous.get(`/auth/google/callback?state=${a.state}&code=c-1`, { headers: { cookie: `${LOGIN_COOKIE_NAME}=${flipped}` } });
+    expect(tampered.status).toBe(403);
+    // a cookie signed with another secret is refused
+    const otherSecret = sealLoginCookie({ sessionSecret: "x".repeat(64) }, { state: a.state, nonce: "n", codeVerifier: "v", expiresAt: Date.parse(T0) + 60_000 });
+    const foreign = await t.anonymous.get(`/auth/google/callback?state=${a.state}&code=c-1`, { headers: { cookie: `${LOGIN_COOKIE_NAME}=${otherSecret}` } });
+    expect(foreign.status).toBe(403);
     // not matching the browser: state of attempt A with the cookie of attempt B
     const b = await startSignIn(t);
     const crossed = await t.anonymous.get(`/auth/google/callback?state=${a.state}&code=c-1`, { headers: { cookie: b.loginCookie } });
     expect(crossed.status).toBe(403);
-    // replay: the first use works, the second does not
+    // replay: the first use works and clears the cookie, so the browser's second call carries none
     const first = await t.anonymous.get(`/auth/google/callback?state=${b.state}&code=c-1`, { headers: { cookie: b.loginCookie } });
     expect(first.status).toBe(302);
-    const replay = await t.anonymous.get(`/auth/google/callback?state=${b.state}&code=c-1`, { headers: { cookie: b.loginCookie } });
+    expect(setCookies(first)[LOGIN_COOKIE_NAME]).toBeUndefined();
+    expect(first.headers.getSetCookie().some((l) => l.startsWith(`${LOGIN_COOKIE_NAME}=`) && /max-age=0/i.test(l))).toBe(true);
+    const replay = await t.anonymous.get(`/auth/google/callback?state=${b.state}&code=c-1`);
     expect(replay.status).toBe(403);
     expect(sessionSet(replay)).toBe(false);
+    // even a copied cookie cannot reuse the code: Google's codes are single-use
+    const copied = await t.anonymous.get(`/auth/google/callback?state=${b.state}&code=c-1`, { headers: { cookie: b.loginCookie } });
+    expect(copied.status).toBe(403);
+    expect(sessionSet(copied)).toBe(false);
+    // a failed attempt clears the cookie too
+    expect(crossed.headers.getSetCookie().some((l) => l.startsWith(`${LOGIN_COOKIE_NAME}=`) && /max-age=0/i.test(l))).toBe(true);
     // wrong nonce
     t.fakes.googleSignIn.setNonceOverride("not-the-nonce");
     const wrong = await attemptSignIn(t, { email: "tam@example.org" });
@@ -320,26 +338,33 @@ describe("sign-in routes", () => {
     for (const l of t.logLines) expect(l).not.toContain("code-");
   });
 
-  it("A-7 the expiry column used by the purge is indexed, and a flood of sign-in starts is refused once too many are live", async () => {
+  it("S-1 2,000 anonymous sign-in starts add no database rows and do not stop a real sign-in", async () => {
     const t = await app();
-    const indexes = (t.db.prepare("PRAGMA index_list(oauth_attempts)").all() as { name: string }[]).map((r) => r.name);
-    expect(indexes).toContain("oauth_attempts_expires");
-    const plan = (t.db.prepare("EXPLAIN QUERY PLAN DELETE FROM oauth_attempts WHERE expires_at <= ?").all("x") as { detail: string }[]).map((r) => r.detail).join(" ");
-    expect(plan).toContain("oauth_attempts_expires");
+    const rows = () => t.db.prepare("SELECT COUNT(*) AS n FROM oauth_attempts").get();
+    for (let i = 0; i < 2000; i++) expect((await t.anonymous.get("/auth/google/start")).status).toBe(302);
+    expect(rows()).toEqual({ n: 0 });
+    const real = await attemptSignIn(t, { email: "tam@example.org" });
+    expect(real.response.status).toBe(302);
+    expect(sessionSet(real.response)).toBe(true);
+    expect(rows()).toEqual({ n: 0 });
+  });
 
-    const insert = t.db.prepare("INSERT INTO oauth_attempts (state, purpose, nonce, code_verifier, created_at, expires_at) VALUES (?, 'google', 'n', 'v', ?, ?)");
-    const live = "2026-01-01T00:09:00.000Z";
-    t.db.transaction(() => {
-      for (let i = 0; i < MAX_LIVE_GOOGLE_ATTEMPTS; i++) insert.run(`flood-${i}`, T0, live);
-    })();
-    const refused = await t.anonymous.get("/auth/google/start");
-    expect(refused.status).toBe(503);
-    expect(refused.headers.get("location")).toBeNull();
-    expect(await refused.text()).toContain("Too many sign-in attempts");
-    expect(t.db.prepare("SELECT COUNT(*) AS n FROM oauth_attempts").get()).toEqual({ n: MAX_LIVE_GOOGLE_ATTEMPTS });
-    // Expired attempts do not count: ten minutes later the same request succeeds.
-    t.clock.advance(11 * 60_000);
-    expect((await t.anonymous.get("/auth/google/start")).status).toBe(302);
+  it("S-1 the login cookie is HttpOnly, Secure, SameSite=Lax, Path=/, lasts 10 minutes and never shows the verifier in a log", async () => {
+    const t = await app();
+    const started = await startSignIn(t);
+    const line = started.response.headers.getSetCookie().find((l) => l.startsWith(`${LOGIN_COOKIE_NAME}=`))!;
+    expect(line).toMatch(/HttpOnly/i);
+    expect(line).toMatch(/Secure/i);
+    expect(line).toMatch(/SameSite=Lax/i);
+    expect(line).toMatch(/Path=\//);
+    expect(line).toMatch(/Max-Age=600/i);
+    expect(line).not.toMatch(/Domain=/i);
+    const challenge = t.fakes.googleSignIn.calls.find((c) => c.method === "authorizeUrl")!.args[0] as { codeChallenge: string };
+    const payload = JSON.parse(Buffer.from(started.loginCookie.split("=")[1]!.split(".")[0]!, "base64url").toString("utf8")) as { v: string };
+    expect(createHash("sha256").update(payload.v).digest("base64url")).toBe(challenge.codeChallenge);
+    await attemptSignIn(t, { email: "tam@example.org" });
+    await t.anonymous.get("/auth/google/callback?state=x&code=y", { headers: { cookie: started.loginCookie } });
+    expect(t.logLines.join("\n")).not.toContain(payload.v);
   });
 
   it("A-11 the verifier the callback sends hashes (S256) to the challenge the start step sent, and each sign-in gets the nonce of its own authorisation", async () => {

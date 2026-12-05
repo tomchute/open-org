@@ -1,6 +1,6 @@
 import type { Context } from "hono";
 import { jsx } from "hono/jsx";
-import { consumeAttempt, createAttempt } from "../../web/oauth-attempts.js";
+import { consumeAttempt, createAttempt, purgeExpiredAttempts } from "../../web/oauth-attempts.js";
 import type { ModuleContext } from "../../web/module.js";
 import type { Actor, AppEnv } from "../../web/types.js";
 import { Layout } from "../../web/views/layout.js";
@@ -52,6 +52,8 @@ export function mountLinkRoutes(ctx: Pick<ModuleContext, "app" | "config" | "db"
   app.post("/link/discord/start", (c) => {
     const actor = c.get("actor") as Actor;
     if (getDiscordServerId(db) === undefined) return refuse(c, actor, "no_server");
+    // Signed-in only (the auth middleware runs first), so rows are bounded by the people in the registry.
+    purgeExpiredAttempts(db, clock.now());
     const attempt = createAttempt(db, "discord", { personId: actor.personId }, clock.now());
     // A same-origin page with an ordinary link, not a 303 to Discord: browsers apply `form-action` to the whole
     // redirect chain of a form post, and the policy stays 'self' for every page (A-1). Following a link is not a
