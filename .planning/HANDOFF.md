@@ -116,3 +116,12 @@ Standing facts for this run:
 - Next: fixer (Sonnet) on the review findings → full suite → close-out (owner view #65, requirement issues, STATE) → /post-execute (Opus).
 - Worktrees: none.
 - Waiting on owner: nothing. For the owner later: there is no `main`, so no PR; Docker and live checks are his.
+
+## STATE 2026-12-05 (11) — reviews back, fixer running
+
+- Review A (92a9a65 tree at 30b4d8a): 0 critical, 2 high, 3 medium, 9 low. Review B: 0 critical, 1 high, 5 medium, 15 low. Reports 01-REVIEW-A.md, 01-REVIEW-B.md.
+- Highs: A-1 Discord link form blocked by `form-action 'self'`; A-2 first-Admin sync exemption breaks later syncs; B-1 migration runner lets a table rebuild cascade-delete links and sessions.
+- Running: fixer (Sonnet) in `/home/user/worktrees/p1-fix`, branch `fix/phase-1-review`, own node_modules. Fixes all high and medium, small lows; writes 01-REVIEW-FIX.md. A-3 (reassigned email before next sync) is left for an owner decision unless a narrow hardening exists.
+- Next: merge fix branch, full suite + build here, push; file unfixed findings as issues; close-out (owner view #65, STATE, requirement issues commented not closed, since nothing is merged to a default branch or live); /post-execute (Opus), which also checks the fixes.
+- Do not remove: worktree p1-fix until merged.
+- Waiting on owner: nothing yet.
