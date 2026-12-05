@@ -45,4 +45,11 @@ describe("buildTestApp", () => {
     const res = await t.as("admin").get("/whoami");
     expect(res.status).toBe(302);
   });
+
+  it("A-11 the fake authenticator gives an inactive person no session, as the real one does", async () => {
+    const t = await buildTestApp({ modules: [mod] });
+    expect((await t.as("team", 5).get("/whoami")).status).toBe(200);
+    t.db.prepare("update people set active = 0 where id = 5").run();
+    expect((await t.as("team", 5).get("/whoami")).status).toBe(302);
+  });
 });
