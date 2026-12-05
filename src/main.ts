@@ -1,0 +1,168 @@
+import fs from "node:fs";
+import type { Server } from "node:http";
+import path from "node:path";
+import { fileURLToPath } from "node:url";
+import { serve } from "@hono/node-server";
+import { createAnthropicPort } from "./adapters/anthropic/index.js";
+import { createDiscordPort } from "./adapters/discord/index.js";
+import { createGoogleDirectoryPort } from "./adapters/google/directory.js";
+import { createGoogleSignInPort } from "./adapters/google/signin.js";
+import { configProblemLines, type Io } from "./cli.js";
+import { loadConfig, secretValues } from "./config/index.js";
+import { openDatabase, type Db } from "./db/connection.js";
+import { DATABASE_FILE } from "./db/backup.js";
+import { migrate } from "./db/migrate.js";
+import { createLogger, type Logger } from "./log.js";
+import type { Clock } from "./ports/clock.js";
+import type { Ports } from "./ports/index.js";
+import { createApp, type OpenOrg } from "./web/app.js";
+
+export interface RunOptions {
+  /** Replace the real service adapters (tests pass fakes). */
+  ports?: Ports;
+  clock?: Clock;
+  /** Replace the logger (tests). It must redact secrets itself. */
+  log?: Logger;
+  /** Set false to build the app without opening a network port (tests). Default true. */
+  listen?: boolean;
+}
+
+export type RunResult = { exitCode: 1 } | { exitCode: 0; app: OpenOrg; stop(): Promise<void> };
+
+/** The real clock. `src/ports/clock.ts` holds only the type. The timer never keeps the process alive by itself. */
+export const systemClock: Clock = {
+  now: () => new Date(),
+  setInterval(fn, ms) {
+    const timer = setInterval(fn, ms);
+    timer.unref();
+    return { stop: () => clearInterval(timer) };
+  },
+};
+
+function describe(err: unknown): string {
+  return err instanceof Error ? err.message : "unknown error";
+}
+
+/**
+ * Starts Open Org. Configuration problems are listed by variable name (never by value) before anything is
+ * opened. Returns `{ exitCode: 1 }` after printing why, or a running app with a `stop` that is safe to call twice.
+ */
+export async function run(env: Record<string, string | undefined>, io: Io, opts: RunOptions = {}): Promise<RunResult> {
+  const loaded = loadConfig(env);
+  if (!loaded.ok) {
+    configProblemLines(loaded).forEach((l) => io.err(l));
+    io.err("Open Org did not start. Fix the settings above and start it again.");
+    return { exitCode: 1 };
+  }
+  const config = loaded.config;
+
+  let db: Db;
+  try {
+    fs.mkdirSync(config.dataDir, { recursive: true });
+    fs.accessSync(config.dataDir, fs.constants.W_OK);
+  } catch {
+    io.err("Invalid: OPEN_ORG_DATA_DIR: the folder cannot be created or written to");
+    io.err("Open Org did not start. Fix the settings above and start it again.");
+    return { exitCode: 1 };
+  }
+  try {
+    db = openDatabase(path.join(config.dataDir, DATABASE_FILE));
+  } catch (err) {
+    io.err(`The database could not be opened: ${describe(err)}`);
+    return { exitCode: 1 };
+  }
+
+  let app: OpenOrg | undefined;
+  let server: Server | undefined;
+  try {
+    migrate(db);
+    const log = opts.log ?? createLogger({ redact: secretValues(config) });
+    const clock = opts.clock ?? systemClock;
+    const ports: Ports = opts.ports ?? {
+      googleSignIn: createGoogleSignInPort({ clientId: config.google.clientId, clientSecret: config.google.clientSecret }),
+      googleDirectory: createGoogleDirectoryPort({
+        serviceAccountKey: config.google.serviceAccountKey,
+        delegatedAdminEmail: config.google.delegatedAdminEmail,
+      }),
+      discord: createDiscordPort({
+        botToken: config.discord.botToken,
+        clientId: config.discord.clientId,
+        clientSecret: config.discord.clientSecret,
+      }),
+      claude: createAnthropicPort(),
+      clock,
+    };
+    // No `authenticator` here: the auth module supplies the real one. That option exists for tests only.
+    app = await createApp({ config, ports, db, clock, log });
+    await app.start();
+    if (opts.listen !== false) {
+      const handler = app;
+      server = await new Promise<Server>((resolve, reject) => {
+        const s = serve({ fetch: (req) => handler.fetch(req), port: config.port }) as Server;
+        s.once("error", reject);
+        s.once("listening", () => {
+          s.off("error", reject);
+          resolve(s);
+        });
+      });
+      log.info("Open Org is running", { port: config.port });
+    }
+  } catch (err) {
+    io.err(`Open Org could not start: ${describe(err)}`);
+    try {
+      await app?.stop();
+    } catch {
+      // already reported
+    }
+    db.close();
+    return { exitCode: 1 };
+  }
+
+  const running = app;
+  const listening = server;
+  let stopping: Promise<void> | undefined;
+  const stop = (): Promise<void> => {
+    stopping ??= (async () => {
+      if (listening) {
+        await new Promise<void>((resolve) => {
+          listening.close(() => resolve());
+          listening.closeAllConnections();
+        });
+      }
+      await running.stop();
+      if (db.open) db.close();
+    })();
+    return stopping;
+  };
+  return { exitCode: 0, app: running, stop };
+}
+
+const entry = process.argv[1];
+if (entry !== undefined && fs.existsSync(entry) && fs.realpathSync(entry) === fs.realpathSync(fileURLToPath(import.meta.url))) {
+  const io: Io = {
+    out: (line) => process.stdout.write(line + "\n"),
+    err: (line) => process.stderr.write(line + "\n"),
+  };
+  run(process.env, io).then(
+    (result) => {
+      if (result.exitCode !== 0) {
+        process.exit(1);
+        return;
+      }
+      const shutdown = (): void => {
+        const force = setTimeout(() => process.exit(1), 10_000);
+        force.unref();
+        result.stop().then(
+          () => process.exit(0),
+          () => process.exit(1),
+        );
+      };
+      process.once("SIGTERM", shutdown);
+      process.once("SIGINT", shutdown);
+    },
+    () => {
+      io.err("Open Org could not start.");
+      process.exit(1);
+    },
+  );
+}
