@@ -79,3 +79,12 @@ Standing facts for this run:
 - Running: plan 01 Session A (Tasks 1-3), Sonnet, worktree `/home/user/worktrees/p1-01`, branch `feat/phase-1-plan-01` (local only; merged into `claude/festive-planck-ckfoon` here, since only that branch may be pushed).
 - Next: plan 01 Session B in the same worktree → merge → wave 2 (plans 02, 03, 04) in three worktrees sharing node_modules by symlink (no npm install there).
 - Do not remove: `/home/user/worktrees/p1-01` until plan 01 is merged.
+
+## STATE 2026-12-05 (7) — wave 1 merged, wave 2 building
+
+- Plan 01 (skeleton) built in two Sonnet sessions, fast-forward merged into `claude/festive-planck-ckfoon` at d5ab41e and pushed. In the main checkout: 58 tests pass (12 files); builder reported typecheck, lint and build green. Deviations in 01-01-SUMMARY.md (TypeScript 6.0.3 because typescript-eslint needs <6.1; own static-file handler; others minor).
+- Running (3 Sonnet builders, parallel): plan 02 in `/home/user/worktrees/p1-02`, plan 03 in `p1-03`, plan 04 in `p1-04`, branches `feat/phase-1-plan-0N`, each with `node_modules` symlinked to `/home/user/open-org/node_modules` (no install or build in worktrees).
+- Next: merge 02, 03, 04 into the working branch (no shared files expected), run the full suite once here, push, then wave 3 (plans 05, 06, 07) the same way, then wave 4 (08, 09). After wave 4: code review (Opus) → fixer → close-out (owner view, #65) → /post-execute (Opus).
+- Not parallel and why: waves are sequential by dependency; nothing else is independent (Phase 2 planning waits on spike #64 and owner questions).
+- Do not remove: worktrees p1-02, p1-03, p1-04 until merged. p1-01 can go.
+- Waiting on owner: nothing.
