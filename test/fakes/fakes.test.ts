@@ -55,8 +55,11 @@ describe("fakes", () => {
     googleSignIn.setClaims("good", { sub: "s1", email: "a@example.org", email_verified: true, hd: "example.org" });
     const claims = await googleSignIn.exchangeCode({ code: "good", codeVerifier: "v", redirectUri: "r" });
     expect(claims.nonce).toBe("no1");
+    // a code is single-use, as Google's is
+    await expect(googleSignIn.exchangeCode({ code: "good", codeVerifier: "v", redirectUri: "r" })).rejects.toBeInstanceOf(SignInError);
+    googleSignIn.setClaims("good2", { sub: "s1", email: "a@example.org", email_verified: true, hd: "example.org" });
     googleSignIn.setNonceOverride("other");
-    expect((await googleSignIn.exchangeCode({ code: "good", codeVerifier: "v", redirectUri: "r" })).nonce).toBe("other");
+    expect((await googleSignIn.exchangeCode({ code: "good2", codeVerifier: "v", redirectUri: "r" })).nonce).toBe("other");
   });
 
   it("fake discord records no call unless one is made, and a forced failure reaches the caller", async () => {

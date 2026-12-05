@@ -1,8 +1,7 @@
-import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
+import { createHash } from "node:crypto";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { SignInError } from "../../ports/index.js";
-import { consumeAttempt, countLiveAttempts, createAttempt, purgeExpiredAttempts, OAUTH_ATTEMPT_MINUTES } from "../../web/oauth-attempts.js";
 import type { ModuleContext } from "../../web/module.js";
 import { flash } from "../../web/respond.js";
 import type { AppEnv } from "../../web/types.js";
@@ -10,6 +9,7 @@ import { Layout } from "../../web/views/layout.js";
 import { countActiveAdmins, findByEmail } from "../registry/people.js";
 import { decideSignIn, type RefusalReason } from "./decision.js";
 import { ensureFirstAdmin } from "./first-admin.js";
+import { LOGIN_COOKIE_MINUTES, newLoginData, openLoginCookie, sameString, sealLoginCookie } from "./login-cookie.js";
 import {
   cookieOptions,
   createSession,
@@ -31,18 +31,9 @@ const LOGIN_MESSAGES: Record<string, string> = {
 
 type Ctx = Context<AppEnv>;
 
-function sameString(a: string, b: string): boolean {
-  const ha = createHash("sha256").update(a).digest();
-  const hb = createHash("sha256").update(b).digest();
-  return timingSafeEqual(ha, hb);
-}
-
 function emailDomain(email: string): string {
   return email.includes("@") ? email.slice(email.lastIndexOf("@") + 1).slice(0, 100) : "";
 }
-
-/** Signed-out requests write a row, so the number of live sign-in attempts is capped (A-7). */
-export const MAX_LIVE_GOOGLE_ATTEMPTS = 1000;
 
 export function registerAuthRoutes(ctx: ModuleContext): void {
   const { app, db, config, ports, clock, log } = ctx;
@@ -96,27 +87,15 @@ export function registerAuthRoutes(ctx: ModuleContext): void {
     );
   });
 
+  // Sign-in attempts live in the signed `__Host-oo_login` cookie, not in the database, so a signed-out visitor
+  // costs the server nothing and no flood of starts can block anyone else (S-1).
   app.get("/auth/google/start", (c) => {
-    const now = clock.now();
-    purgeExpiredAttempts(db, now);
-    if (countLiveAttempts(db, "google", now) >= MAX_LIVE_GOOGLE_ATTEMPTS) {
-      return c.html(
-        <Layout title="Sign in">
-          <p class="notice" role="alert">
-            Too many sign-in attempts just now. Wait a few minutes and try again.
-          </p>
-        </Layout>,
-        503,
-      );
-    }
-    const nonce = randomBytes(32).toString("base64url");
-    const codeVerifier = randomBytes(32).toString("base64url");
-    const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");
-    const attempt = createAttempt(db, "google", { nonce, codeVerifier }, now);
-    setCookie(c, LOGIN_COOKIE, attempt.state, { ...cookieOptions, maxAge: OAUTH_ATTEMPT_MINUTES * 60 });
+    const data = newLoginData(clock.now());
+    const codeChallenge = createHash("sha256").update(data.codeVerifier).digest("base64url");
+    setCookie(c, LOGIN_COOKIE, sealLoginCookie(config, data), { ...cookieOptions, maxAge: LOGIN_COOKIE_MINUTES * 60 });
     const url = ports.googleSignIn.authorizeUrl({
-      state: attempt.state,
-      nonce,
+      state: data.state,
+      nonce: data.nonce,
       codeChallenge,
       redirectUri,
       scopes: [...SIGN_IN_SCOPES],
@@ -127,11 +106,13 @@ export function registerAuthRoutes(ctx: ModuleContext): void {
   app.get("/auth/google/callback", async (c) => {
     const state = c.req.query("state");
     const code = c.req.query("code");
-    const cookieState = getCookie(c, LOGIN_COOKIE);
-    // The state must be the one this browser was given AND one this server issued and has not yet used.
-    if (!state || !cookieState || !sameString(state, cookieState)) return refusal(c, "state_cookie", "expired");
-    const attempt = consumeAttempt(db, state, "google", clock.now());
-    if (!attempt || !attempt.nonce || !attempt.codeVerifier) return refusal(c, "state_unknown", "expired");
+    const cookieValue = getCookie(c, LOGIN_COOKIE);
+    // Single use: the cookie is cleared here, success or failure, so a browser cannot replay the callback, and
+    // Google's authorisation code is itself single-use, so a copied cookie and URL cannot be replayed either.
+    clearLoginCookie(c);
+    const attempt = openLoginCookie(config, cookieValue, clock.now());
+    if (!attempt) return refusal(c, "state_cookie", "expired");
+    if (!state || !sameString(state, attempt.state)) return refusal(c, "state_mismatch", "expired");
     if (c.req.query("error") !== undefined || !code) return refusal(c, "google_error", "refused");
 
     let claims;
