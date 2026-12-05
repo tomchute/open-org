@@ -7,7 +7,7 @@ names and where they live.
 
 Stack tags: node, typescript, sqlite, google-workspace, discord, claude-api
 
-Last checked: 2026-12-05.
+Last checked: 2026-12-05 (plan 09: services, scopes and secret names match what was built; nothing here has been run against a live account).
 
 <!-- `Stack tags:` is machine-read (comma-separated, lowercase-hyphen): `gate-check profile`
      uses it to pick mandatory review gates, `phase-issue` labels issues stack:<tag>, and
@@ -17,19 +17,20 @@ Last checked: 2026-12-05.
 
 ## Services
 
-Phase 1 plan 01 builds the ports (interfaces and offline fakes) for Google, Discord and Claude; the
-real adapters arrive in later Phase 1 plans. Each row is confirmed by the plan that first calls the
-service. Plan 09 finishes this table and the model pin.
+Phase 1 is built: each service sits behind a port with an offline fake (`src/ports/`, `test/fakes/`) and a
+real adapter (`src/adapters/`), wired in `src/main.ts`. No live account was available when it was built, so every
+"unverified" note below is an item on the owner's live checklist in `README.md`.
 
 | Service | Used for | Account / owner | How to reach it | Secrets (names only) |
 |---|---|---|---|---|
 | **GitHub** | Source, PRs, issues, milestones | `tomchute/open-org` (public) | `gh` CLI / `git` | none |
-| **Google Workspace** | Sign-in, directory, Calendar, Docs, Drive | the installing organisation's Workspace; a Google Cloud project it owns | Sign-in: OAuth client (`GOOGLE_CLIENT_ID`, `GOOGLE_CLIENT_SECRET`), scopes `openid email profile`, domain checked server-side from the ID token. Directory: service account with domain-wide delegation, authorised once by the Workspace admin (KD-15), impersonating `GOOGLE_DELEGATED_ADMIN_EMAIL`, single scope `https://www.googleapis.com/auth/admin.directory.user.readonly` (unverified against current Google documentation; owner checklist). Later phases add scopes here | `GOOGLE_CLIENT_SECRET`, `GOOGLE_SERVICE_ACCOUNT_KEY` (also `GOOGLE_CLIENT_ID`, `GOOGLE_DELEGATED_ADMIN_EMAIL`, not secret) |
-| **Discord** | Daily brief, notices, prompts, lookups | the installing organisation's server; a bot application it owns | Bot with the Guilds intent only (`discord.js`); person-to-account linking by Discord OAuth with scope `identify` only (unverified against current Discord documentation; owner checklist) | `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_SECRET` (also `DISCORD_CLIENT_ID`, not secret) |
+| **Google Workspace** | Sign-in, directory, Calendar, Docs, Drive | the installing organisation's Workspace; a Google Cloud project it owns | Sign-in: Internal OAuth client, web application, redirect URI `<OPEN_ORG_BASE_URL>/auth/google/callback`, scopes `openid email profile`, `google-auth-library` (`src/adapters/google/signin.ts`); the domain is checked server-side from the ID token. Directory: service account with domain-wide delegation, authorised once by the Workspace super admin in the Admin console (KD-15), impersonating `GOOGLE_DELEGATED_ADMIN_EMAIL`, **one scope** `https://www.googleapis.com/auth/admin.directory.user.readonly`, Admin SDK API enabled in the project (`src/adapters/google/directory.ts`; unverified against current Google documentation, owner checklist). Revoke: remove the delegation entry in the Admin console, then delete the key. Later phases add scopes here | `GOOGLE_CLIENT_SECRET`, `GOOGLE_SERVICE_ACCOUNT_KEY` (the most sensitive: reads directory data for the whole organisation; also `GOOGLE_CLIENT_ID`, `GOOGLE_DELEGATED_ADMIN_EMAIL`, not secret) |
+| **Discord** | Daily brief, notices, prompts, lookups | the installing organisation's server; a bot application it owns | Bot invited with the `bot` scope and no channel permissions; no privileged intent (Phase 1 uses REST calls only, no gateway; if one is added it is the Guilds intent only); direct messages by REST; person-to-account linking by Discord OAuth with scope `identify` only, redirect URI `<OPEN_ORG_BASE_URL>/link/discord/callback` (`src/adapters/discord/index.ts`, `discord.js`; unverified against current Discord documentation, owner checklist) | `DISCORD_BOT_TOKEN`, `DISCORD_CLIENT_SECRET` (also `DISCORD_CLIENT_ID`, not secret) |
 | **WordPress** (organisation's website) | Not integrated. Usernames and user IDs are stored in the user registry for a later integration (issue #62) | the installing organisation | none yet | none |
 | **Trello** | Not integrated. Usernames and member IDs are stored in the user registry for a later integration (issue #63) | the installing organisation | none yet | none |
-| **Anthropic API (Claude)** | Writing the brief, drafting, research | the installing organisation's own API key | `@anthropic-ai/sdk`. The model ID is the configuration value `OPEN_ORG_CLAUDE_MODEL`, with no default in code (D-20); plan 09 pins the ID here | `ANTHROPIC_API_KEY` (optional at start-up) |
-| **Hosting** | Runs the container | the installing organisation | one Docker container, one data volume | none |
+| **Anthropic API (Claude)** | Writing the brief, drafting, research | the installing organisation's own API key | `@anthropic-ai/sdk` (`src/adapters/anthropic/index.ts`), `https://api.anthropic.com`. Phase 1 makes one one-token call, from the settings page's test button. The model ID is the configuration value `OPEN_ORG_CLAUDE_MODEL`, with no default in code (D-20). **Pinned model ID: `claude-sonnet-5-5`** (the value in `.env.example`; unverified against a live account, owner checklist) | `ANTHROPIC_API_KEY` (optional at start-up) |
+| **Hosting** | Runs the container | the installing organisation | One Docker container (`Dockerfile`, base image `node:22-bookworm-slim`, a floating 22.x tag, so rebuild to pick up Node patches), one data volume `/data` (the only volume), no other mount. Runs as the unprivileged `node` user (UID 1000), writes only to `/data`, health check on `/healthz`, plain HTTP on port 3000. TLS is terminated by a reverse proxy or tunnel outside the container; Open Org ignores forwarded headers and builds every URL from `OPEN_ORG_BASE_URL`. One instance only, local volume only. Install: `README.md`; example `docker-compose.example.yml` | none |
+| **GitHub Actions** | CI: typecheck, lint, tests, build, traceability check, container smoke | this repository | `.github/workflows/ci.yml`; only `actions/checkout@v4` and `actions/setup-node@v4`; the container job runs `scripts/container-smoke.sh` | none |
 
 Live URLs: none yet.
 
@@ -44,20 +45,26 @@ Live URLs: none yet.
 ### User registry
 
 - **What:** one record per person keyed on the Google Workspace user (email and Google ID), with a general linked-accounts list (tool, username, that tool's user ID). Discord, WordPress and Trello from Phase 1. Every integration resolves people through it.
-- **Where:** not built
+- **Where:** `src/modules/registry/` (people, linked accounts, history, pages and `/api/people`); filled from the Workspace directory by `src/modules/directory-sync/` and matched to sign-in by `src/modules/auth/`
 - **Why:** KD-14, FOUND-07
 
 ### Application
 
-- **What:** TypeScript on Node 22. One process serves the thin web UI, runs the Discord bot and runs scheduled jobs. Hono with server-rendered JSX (`hono/jsx`) and no client JavaScript; Vitest for tests, all against offline fakes of the Google, Discord and Claude ports. Features register routes and Control Centre panels as modules under `src/modules/<name>/`; real service adapters live in `src/adapters/<service>/`.
-- **Where:** `src/web/` (shell, middleware, views), `src/ports/`, `src/config/`; fakes in `test/fakes/`, test app in `test/helpers/app.ts`
+- **What:** TypeScript on Node 22. `src/main.ts` is the entry point: it checks the configuration, opens and migrates the database, builds the real adapters and serves with `@hono/node-server`. One process serves the thin web UI, runs the Discord bot and runs scheduled jobs. Hono with server-rendered JSX (`hono/jsx`) and no client JavaScript; Vitest for tests, all against offline fakes of the Google, Discord and Claude ports. Features register routes and Control Centre panels as modules under `src/modules/<name>/`; real service adapters live in `src/adapters/<service>/`.
+- **Where:** `src/main.ts`, `src/web/` (shell, middleware, views), `src/modules/` (auth, registry, settings, discord, control-centre, directory-sync), `src/ports/`, `src/adapters/`, `src/config/`; fakes in `test/fakes/`, test app in `test/helpers/app.ts`
 - **Why:** KD-4, KD-6
 
 ### AI
 
-- **What:** Claude only, through the Anthropic API with the organisation's own key. The model ID is a configuration value (`OPEN_ORG_CLAUDE_MODEL`) with no default in code; it is pinned here once chosen (plan 09).
-- **Where:** port in `src/ports/claude.ts`; adapter not built
+- **What:** Claude only, through the Anthropic API with the organisation's own key. The model ID is a configuration value (`OPEN_ORG_CLAUDE_MODEL`) with no default in code; it is pinned in the Anthropic row above (`claude-sonnet-5-5`, unverified against a live account).
+- **Where:** port in `src/ports/claude.ts`; adapter in `src/adapters/anthropic/index.ts`; the pinned model ID is in the Anthropic row above
 - **Why:** KD-5
+
+### Backup and restore
+
+- **What:** `node dist/cli.js backup` makes a consistent copy of the live database with SQLite's online backup (the database is in WAL mode), checks it with `integrity_check`, writes `<data dir>/backups/openorg-<UTC timestamp>.db` and keeps the newest 14. `restore <file>` checks the backup, moves the current database and its `-wal` and `-shm` files into `<data dir>/pre-restore-<UTC timestamp>/`, puts the backup in place and applies newer migrations. It does not detect a running instance: the command and the README say to stop Open Org first (D-21). `check-config` lists missing or invalid variables by name. No secret is ever written to the database or a backup (D-13).
+- **Where:** `src/db/backup.ts`, `src/cli.ts`
+- **Why:** FOUND-01, FOUND-06
 
 ## Pinned versions
 
@@ -108,6 +115,9 @@ Each secret (`GOOGLE_CLIENT_SECRET`, `GOOGLE_SERVICE_ACCOUNT_KEY`, `DISCORD_BOT_
 
 - 2026-12-05: project initialised; planning only, no application code.
 - 2026-12-05: Phase 1 plan 01 builds the skeleton: toolchain, configuration, database and schema, ports with fakes, the HTTP shell with module and panel seams, security middleware and the test app. No feature behaviour yet beyond `/healthz` and static files.
+
+- 2026-12-05: Phase 1 plan 09 adds the entry point (`src/main.ts`), the backup and restore CLI (`src/cli.ts`, `src/db/backup.ts`), the `Dockerfile`, `.env.example`, `docker-compose.example.yml`, the README install guide, the CI workflow and the container smoke script. The image has not been built or run where this was written (no Docker daemon); CI and the owner's first install do that.
+- 2026-12-05: Claude model ID pinned as `claude-sonnet-5-5` (D-20), unverified against a live account.
 
 ## Known issues and rules
 
