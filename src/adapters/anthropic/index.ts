@@ -1,6 +1,8 @@
 import Anthropic, { APIConnectionError, APIError } from "@anthropic-ai/sdk";
 import type { ClaudeFailure, ClaudePort } from "../../ports/claude.js";
 
+const ANTHROPIC_API_ORIGIN = "https://api.anthropic.com";
+
 export interface AnthropicPortOptions {
   /** Override the API origin (tests point this at a loopback server). */
   baseURL?: string;
@@ -30,7 +32,8 @@ export function createAnthropicPort(opts: AnthropicPortOptions = {}): ClaudePort
         apiKey,
         maxRetries: 0,
         timeout,
-        ...(opts.baseURL === undefined ? {} : { baseURL: opts.baseURL }),
+        // Always explicit: left out, the SDK would read ANTHROPIC_BASE_URL and send the organisation's key to it (A-10).
+        baseURL: opts.baseURL ?? ANTHROPIC_API_ORIGIN,
       });
       try {
         await client.messages.create({ model, max_tokens: 1, messages: [{ role: "user", content: "Hi" }] });

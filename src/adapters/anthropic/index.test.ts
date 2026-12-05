@@ -1,6 +1,6 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CLAUDE_PROVIDERS } from "../../ports/claude.js";
 import { createAnthropicPort } from "./index.js";
 
@@ -8,11 +8,12 @@ const KEY = "sk-ant-TEST-0000";
 const MODEL = "model-example-0";
 
 interface Seen {
-  apiKey: string | undefined;
+  authorization: string | undefined;
+  xApiKey: string | undefined;
   body: string;
 }
 
-/** The installed SDK (1.17) sends the key as "Authorization: Bearer"; older ones used x-api-key. Accept either. */
+/** The credential as the SDK sent it, whichever header carried it. */
 function credentialOf(h: http.IncomingHttpHeaders): string | undefined {
   const x = h["x-api-key"];
   if (typeof x === "string") return x;
@@ -32,7 +33,7 @@ beforeEach(async () => {
     const chunks: Buffer[] = [];
     req.on("data", (c: Buffer) => chunks.push(c));
     req.on("end", () => {
-      seen.push({ apiKey: credentialOf(req.headers), body: Buffer.concat(chunks).toString("utf8") });
+      seen.push({ authorization: req.headers.authorization, xApiKey: req.headers["x-api-key"] as string | undefined, body: Buffer.concat(chunks).toString("utf8") });
       if (behaviour === "close") return req.socket.destroy();
       if (behaviour === "hang") return;
       const status = Number(behaviour);
@@ -60,6 +61,8 @@ beforeEach(async () => {
 });
 
 afterEach(async () => {
+  vi.unstubAllEnvs();
+  vi.unstubAllGlobals();
   server.closeAllConnections();
   await new Promise<void>((r) => server.close(() => r()));
 });
@@ -69,7 +72,36 @@ describe("anthropic adapter", () => {
     const r = await createAnthropicPort({ baseURL }).testKey({ apiKey: KEY, model: MODEL });
     expect(r).toEqual({ ok: true });
     expect(seen).toHaveLength(1);
-    expect(seen[0]!.apiKey).toBe(KEY);
+    expect(seen[0]!.authorization).toBe(`Bearer ${KEY}`);
+  });
+
+  it("A-10 the key goes as the installed SDK 1.17 sends an apiKey: Authorization Bearer and no x-api-key. An SDK upgrade that changes this fails here", async () => {
+    await createAnthropicPort({ baseURL }).testKey({ apiKey: KEY, model: MODEL });
+    expect(seen[0]!.authorization).toBe(`Bearer ${KEY}`);
+    expect(seen[0]!.xApiKey).toBeUndefined();
+  });
+
+  it("A-10 an ANTHROPIC_AUTH_TOKEN or ANTHROPIC_API_KEY in the environment never replaces the key passed in", async () => {
+    vi.stubEnv("ANTHROPIC_AUTH_TOKEN", "env-auth-token-must-not-be-used");
+    vi.stubEnv("ANTHROPIC_API_KEY", "env-api-key-must-not-be-used");
+    await createAnthropicPort({ baseURL }).testKey({ apiKey: KEY, model: MODEL });
+    expect(seen).toHaveLength(1);
+    expect(seen[0]!.authorization).toBe(`Bearer ${KEY}`);
+    expect(JSON.stringify(seen[0])).not.toContain("must-not-be-used");
+  });
+
+  it("A-10 without a baseURL option the request goes to api.anthropic.com even when ANTHROPIC_BASE_URL points elsewhere", async () => {
+    vi.stubEnv("ANTHROPIC_BASE_URL", baseURL);
+    const urls: string[] = [];
+    vi.stubGlobal("fetch", (input: unknown) => {
+      urls.push(input instanceof Request ? input.url : String(input));
+      return Promise.reject(new TypeError("fetch failed"));
+    });
+    const r = await createAnthropicPort().testKey({ apiKey: KEY, model: MODEL });
+    expect(r).toEqual({ ok: false, reason: "unreachable" });
+    expect(seen).toHaveLength(0);
+    expect(urls).toHaveLength(1);
+    expect(new URL(urls[0]!).origin).toBe("https://api.anthropic.com");
   });
 
   it("AC-5.8 the request body names exactly the model passed in", async () => {
