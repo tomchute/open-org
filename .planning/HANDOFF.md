@@ -70,3 +70,12 @@ Standing facts for this run:
 - Running: plan check + /pre-execute incl. sense-check (Opus), reviewing 086e796. Writes 01-PLAN-CHECK.md, 01-PRE-EXECUTE.md, PRE-EXECUTE.verdict.json (by hand, no gate-check).
 - Next: apply plan-check edits (Sonnet), then build wave 1 in `/home/user/worktrees/p1-01` on a branch off `claude/festive-planck-ckfoon`, merged back locally. No build starts without a passing pre-execute verdict.
 - Waiting on owner: nothing.
+
+## STATE 2026-12-05 (6) — pre-execute passed with edits; build starting
+
+- Plan check + /pre-execute (Opus) on 086e796: PROCEED-WITH-EDITS (2 blockers, 13 should-fix, 10 notes). All applied by a Sonnet reviser; record at the end of 01-PLAN-CHECK.md. D-21 added (restore does not detect a running instance; orchestrator's call). Migrations now tracked by file name in `schema_migrations`.
+- Verdict file written by hand (no gate-check). Report renamed to PRE-EXECUTE-REVIEW.md as gate-check expects.
+- Issue #65 filed: close-out must update the owner view (no plan owns it).
+- Running: plan 01 Session A (Tasks 1-3), Sonnet, worktree `/home/user/worktrees/p1-01`, branch `feat/phase-1-plan-01` (local only; merged into `claude/festive-planck-ckfoon` here, since only that branch may be pushed).
+- Next: plan 01 Session B in the same worktree → merge → wave 2 (plans 02, 03, 04) in three worktrees sharing node_modules by symlink (no npm install there).
+- Do not remove: `/home/user/worktrees/p1-01` until plan 01 is merged.

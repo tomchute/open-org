@@ -83,3 +83,37 @@ Wave rules do not change: it is still one plan in wave 1 that owns every shared 
 - S-12 owner page ownership at close-out (`phase-1`, `P2`, `decision` not needed; orchestrator task).
 - Note 1 migration bookkeeping before Phase 2 (`tech-debt`, `P3`, `stack:sqlite`).
 - S-9 if option (b) is wanted later (`backlog`, `P4`).
+
+## Edits applied (2026-12-05)
+
+Applied by hand inside the existing plan files; no new plan file, no application code. Orchestrator decision D-21 (restore does not detect a running instance) is recorded in `01-CONTEXT.md`.
+
+| Id | Result | Where |
+|---|---|---|
+| B-1 | applied | 01.T1 (`tsconfig.build.json`, `build` script, layout check in `scripts/copy-assets.mjs`, acceptance on `dist/`), frontmatter, must_haves. The `dist/` check lives in the existing `copy-assets.mjs`, so no new file |
+| B-2 | applied | 09.T4 action (test message through `POST /settings/discord/test-message`; first Admin among the 5, "5 not 6"); spec AC-1.3 |
+| S-1 | applied | 01 conventions item 8; explicit `modules: [...]` in 02.T3/T4, 03.T4, 04.T1, 05.T4, 06.T3/T4, 07.T3. No guard in `buildTestApp`; convention only |
+| S-2 | applied | 05.T2 step 3 (active-record-first) and test `AC-2.5 an email held by an inactive old record...` |
+| S-3 | applied | 05.T2 step 2b, AC-2.3 test cases, sign-in helper sets `hd` by default; spec AC-2.3 and live checklist |
+| S-4 | applied | 06.T1 (`retries: 0`, timeout, no wait on 429, `mapDiscordError`, 500 test under `AC-4.7`) |
+| S-5 | applied | 01 conventions item 2; 05.T2 split into `AC-3.9` and `AC-6.4` titles; 07.T3 split into `AC-2.5` and `AC-3.9`; 03.T4 title with two ids also split (same rule). 08.T3: no change needed |
+| S-6 | applied | 07.T3 `AC-3.1 runSync over a fake directory of 250 users...` |
+| S-7 | applied | 08.T2 CSRF split into two assertions per route |
+| S-8 | applied | 08.T2 filtered route list, `SELF_AND_SHARED` as patterns, `/panels/:id` filled twice, `x-test-actor` test |
+| S-9 | applied, going further than option (a) | 09.T1: per D-21 the `BEGIN EXCLUSIVE` check is removed altogether (it would be a form of detection); the CLI prints "Make sure Open Org is stopped before restoring."; test `refuses while another connection holds...` replaced by a warning test; README instruction; T-09-04 reworded; spec AC-1.3 |
+| S-10 | applied | 01 split into Session A (Tasks 1-3, interim summary) and Session B (Tasks 4, 5a, 5b, 6); 57 files (19 + 38) after adding `tsconfig.build.json`; boundary heading `SESSION A ENDS HERE`. The two fixture module files sit in 5a, not 5b, because 5a's `loader.test.ts` and `app.test.ts` import them |
+| S-11 | applied | 02.T2 (`linkDiscord` records `link.added`, test) and 06.T3 test `AC-7.11 completing a Discord link...` |
+| S-12 | applied | 09 success criteria (orchestrator updates the owner page at close-out); spec Boundaries |
+| S-13 | applied | `OPEN_ORG_TRUST_PROXY` and `trustProxy` removed from 01 conventions 6 and 01.T2; 09.T3 README text; T-09-06 and its boundary row replaced. `.env.example` is built from conventions item 6, so it follows |
+| Note 1 | applied (fixed now, not deferred) | 01 conventions 5 and 01.T3: `schema_migrations` keyed on file name, applied in name order, per-plan number blocks kept; 02.T2 AC-7.10 test compares `schema_migrations` rows |
+| Note 2 | applied | 04.T2 and T3 `<files>` list `index.ts` |
+| Note 3 | applied | 09 interface comment: io backed by `process.stdout.write` and `process.stderr.write` |
+| Note 4 | applied | 01.T5a HSTS and test |
+| Note 5 | applied | 07 output line |
+| Note 6 | applied | `/healthz` test in `src/web/app.test.ts`; traceability updated |
+| Note 7 | applied | 05 artifacts and Task 2 wording |
+| Note 8 | applied | 09 output line |
+| Note 9 | applied | 03.T2 (no `temperature`; live check) |
+| Note 10 | applied | 09.T2 `systemClock` inline in `src/main.ts` |
+
+`01-TRACEABILITY.md` and `01-SPEC.md` were updated where a test or AC text changed.

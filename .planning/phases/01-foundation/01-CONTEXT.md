@@ -36,6 +36,7 @@ brief, no decisions, no meetings.
 - **D-18:** (orchestrator, 2026-12-05) A domain member not yet in the registry is refused sign-in until the next directory sync, except the first-admin email. Leavers lose access at the next sync (hourly by default) or on "Sync now"; their record and links are kept inactive and are reactivated if the same Google user returns.
 - **D-19:** (orchestrator, 2026-12-05) At most one linked account per tool per person. Discord linking is by Discord sign-in from the person's signed-in web session, and the person must be a member of the configured server. An admin can remove a Discord link but not create one.
 - **D-20:** (orchestrator, 2026-12-05) The model ID used for the Claude test call is a configuration value with no default baked into code; it is pinned in STACK.md.
+- **D-21:** (orchestrator, 2026-12-05) Restore does not detect a running instance; the CLI and README tell the person to stop Open Org first.
 
 ### Claude's Discretion
 
