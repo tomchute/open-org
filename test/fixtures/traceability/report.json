@@ -1,0 +1,16 @@
+{
+  "testResults": [
+    {
+      "name": "example.test.ts",
+      "assertionResults": [
+        { "title": "AC-1.1 the first thing works", "status": "passed" },
+        { "title": "AC-1.2 the second thing works", "status": "failed" },
+        { "title": "it also checks AC-1.4 in passing", "status": "passed" },
+        { "title": "AC-1.3 a removed criterion with a test", "status": "passed" },
+        { "title": "AC-1.10 the tenth thing works", "status": "passed" },
+        { "title": "AC-1.60 a different criterion", "status": "passed" },
+        { "title": "AC-1.1", "status": "skipped" }
+      ]
+    }
+  ]
+}
