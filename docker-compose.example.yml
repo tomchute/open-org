@@ -9,9 +9,19 @@ services:
       - "127.0.0.1:3000:3000"  # only your reverse proxy on this host reaches it
     volumes:
       - open-org-data:/data    # the only volume: the database and its backups
+    # Recommended for the service-account key: a read-only secrets file instead of a plain variable.
+    # 1. Put the key JSON in ./secrets/google-key.json (chmod 600, owned by user 1000).
+    # 2. Delete GOOGLE_SERVICE_ACCOUNT_KEY from .env and add: GOOGLE_SERVICE_ACCOUNT_KEY_FILE=/run/secrets/google_key
+    # 3. Uncomment the next two lines and the secrets block at the bottom.
+    # secrets:
+    #   - google_key
     read_only: true            # the image cannot be changed while it runs
     tmpfs:
       - /tmp
 
 volumes:
   open-org-data:
+
+# secrets:
+#   google_key:
+#     file: ./secrets/google-key.json

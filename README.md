@@ -154,15 +154,26 @@ environment (or in a file named by `<NAME>_FILE`), never in the database, a back
 | `OPEN_ORG_PORT` | no | no | The port inside the container. Default `3000`. |
 | `OPEN_ORG_SYNC_INTERVAL_MINUTES` | no | no | How often the directory is read, from 5 to 1440 minutes. Default `60`. |
 
-Each secret can instead be supplied as `<NAME>_FILE`, the path of a file holding the value (for example
-`GOOGLE_SERVICE_ACCOUNT_KEY_FILE=/run/secrets/google_key` with Docker or Compose secrets). If both are set the
-plain variable wins. Starting with a required variable missing or malformed stops Open Org at once with a
+Each secret can instead be supplied as `<NAME>_FILE`, the path of a file holding the value. If both are set the
+plain variable wins.
+
+**Plain variable or file?** A secret in `.env` is a plain environment variable, so anyone who can run
+`docker inspect` on the host (every member of the `docker` group) can read it, and so can anything that reads
+`/proc/1/environ` in the container. That is acceptable for the lower-risk secrets on a server only you administer. For the
+**service-account key**, which can read directory data for the whole organisation, use the file form:
+`GOOGLE_SERVICE_ACCOUNT_KEY_FILE`, pointing at a file that only you can read, mounted into the container read-only.
+That read-only secrets mount is the one permitted exception to "one data volume, no other mount": the data
+volume is still the only place Open Org writes. With `docker run`, put the key in `~/open-org-secrets/google-key.json`
+(`chmod 600`), delete the `GOOGLE_SERVICE_ACCOUNT_KEY` line from `.env`, add `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=/run/secrets/google-key.json`
+to `.env`, and add `-v "$HOME/open-org-secrets":/run/secrets:ro` to the `docker run` command of step 7. With Compose,
+use the `secrets:` block in `docker-compose.example.yml`, which does the same thing. The container runs as user ID 1000, so
+the file must be readable by that user (`sudo chown 1000:1000` on the file, mode 600). Starting with a required variable missing or malformed stops Open Org at once with a
 plain message naming the **variable** (never its value). You can check without starting it:
 `docker run --rm --env-file .env open-org node dist/cli.js check-config`. It also reports any value still
 holding a `replace-with-...` placeholder from `.env.example`.
 
-To put the key file's contents on one line in `.env`, run this yourself (it is not part of the scripted
-install, because it needs your real file):
+If you use the plain variable, put the key file's contents on one line in `.env` by running this yourself (it is
+not part of the scripted install, because it needs your real file). The file form above needs no such step:
 
 ```sh
 echo "GOOGLE_SERVICE_ACCOUNT_KEY=$(tr -d '\n' < ~/open-org-service-account.json)" >> .env
@@ -285,9 +296,11 @@ A restore on a machine with none of your secrets configured still works; you nee
 To take away Open Org's access to your Google data:
 
 1. In the Admin console, open the domain-wide delegation page again and **remove the service account's
-   entry** (check against the current console). This stops the key working at once, whoever holds it.
+   entry** (check against the current console). This should stop the service account reading your directory as an
+   administrator, but how quickly Google applies it, and what the key can still do as the service account itself,
+   are not verified here.
 2. In the Google Cloud console, **delete the service account's key** (and the service account itself if
-   you no longer need it).
+   you no longer need it). Deleting the key is what actually disables it, so do not skip this step.
 3. Stop Open Org (`docker stop open-org`). It needs a service-account key to start, so it will not run without one.
 4. Remove the OAuth client in Google Cloud and the bot in Discord if you are removing Open Org entirely.
 
