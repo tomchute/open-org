@@ -4,7 +4,7 @@ milestone: v1.0
 status: Planned
 pr:
 summary: Install Open Org on your own server, sign in with Google, see your team and link everyone's Discord account.
-owner_action: Decide how Open Org gets access to Google (#41).
+owner_action: 
 updated_sha:
 ---
 
@@ -28,6 +28,11 @@ Planned. Not yet specced or built. Its features are tracked in the [GitHub miles
 
 - **Admin**: the Control Centre is the web UI's home from the first install, with system status and settings; each later phase adds a panel (owner, 2026-12-05).
 - **Board member**, **Team member**: see the links, help and work-health panels, never settings or anything restricted (owner, 2026-12-05).
+
+### The Workspace admin grants Google access once for everyone
+
+- **Admin**: authorises Open Org once in the Google Admin console; it can then read the staff directory and, from Phase 2, each person's calendar and document comments (owner, 2026-12-05).
+- **Board member**, **Team member**: do not have to allow anything themselves. Open Org's server can read their calendar and documents, limited to the read-only permissions the admin granted.
 
 ### One registry says who each person is in every tool
 

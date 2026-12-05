@@ -23,7 +23,7 @@ filled in by the phase that first touches it.
 | Service | Used for | Account / owner | How to reach it | Secrets (names only) |
 |---|---|---|---|---|
 | **GitHub** | Source, PRs, issues, milestones | `tomchute/open-org` (public) | `gh` CLI / `git` | none |
-| **Google Workspace** | Sign-in, directory, Calendar, Docs, Drive | the installing organisation's Workspace; a Google Cloud project it owns | TBD in Phase 1 (OAuth per user or domain-wide delegation) | TBD in Phase 1 |
+| **Google Workspace** | Sign-in, directory, Calendar, Docs, Drive | the installing organisation's Workspace; a Google Cloud project it owns | Sign-in by Google OAuth; data access by a service account with domain-wide delegation, authorised once by the Workspace admin (KD-15). Scopes listed here by the phase that adds them | TBD in Phase 1 |
 | **Discord** | Daily brief, notices, prompts, lookups | the installing organisation's server; a bot application it owns | TBD in Phase 1 | TBD in Phase 1 |
 | **WordPress** (organisation's website) | Not integrated. Usernames and user IDs are stored in the user registry for a later integration (issue #62) | the installing organisation | none yet | none |
 | **Trello** | Not integrated. Usernames and member IDs are stored in the user registry for a later integration (issue #63) | the installing organisation | none yet | none |

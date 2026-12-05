@@ -58,7 +58,12 @@ Full list with phase mapping: `REQUIREMENTS.md`. Summary of v1.0:
 - Anything an agent sends on someone's behalf, or changes in Docs, Drive or
   Calendar, is approved by a person first. Scheduled messages built only from
   collected facts and sent to the person they concern (the daily brief,
-  decision notices) are exempt. To be confirmed in Phase 2 (see issue list).
+  decision notices, deadline reminders) go out automatically and are logged; an
+  admin can pause them (KD-16).
+- Google access is one grant by the Workspace admin for everyone (a service
+  account with domain-wide delegation), read-only scopes only, listed in
+  `STACK.md`. That credential can read any employee's calendar and documents,
+  so it is the most sensitive secret in the install (KD-15).
 
 ## Delivery Posture
 
@@ -102,4 +107,6 @@ screen must justify why a Doc, a Calendar event or a Discord message will not do
 | KD-11 | The daily Discord brief is Phase 2 and the spine of the product; each later phase adds a section to it. | 2026-12-05 |
 | KD-13 | The Control Centre is the web UI's home from Phase 1 and gains a panel each phase. Work health counts decisions, meeting actions and deadlines Open Org already tracks; it is not a task list. Settings and system status are admin only. | 2026-12-05 |
 | KD-14 | One central user registry, keyed on the Google Workspace user, stores each person's linked accounts (username and ID) for Discord, WordPress and Trello, managed in Control Centre settings. Phase 1 stores the WordPress and Trello links only; those integrations are backlog. | 2026-12-05 |
+| KD-15 | Google access is granted once by the Workspace admin for everyone, not by each person (issue #41). Read-only scopes, the minimum each phase needs. | 2026-12-05 |
+| KD-16 | Messages built only from recorded facts and sent to the person they concern go out without approval; anything drafted in a person's name, or that changes existing Google content, waits for that person (issue #40). | 2026-12-05 |
 | KD-12 | ARCI first-time setup is owner first, then each person confirms or disputes their roles. | 2026-12-04 |

@@ -17,8 +17,7 @@ Claude doing the administration. The first organisation to use it is the owner's
 ## Where things stand
 
 Milestone v1.0 (Decisions, meetings and the daily brief) is planned in seven phases. Nothing is
-built. Phase 1 (Foundation) is next to be specced. Two decisions wait on the owner: how Open Org
-gets access to Google, and whether scheduled messages can be sent without approval.
+built. Phase 1 (Foundation) is being specced and planned. Nothing waits on the owner.
 
 ## What people can do today
 

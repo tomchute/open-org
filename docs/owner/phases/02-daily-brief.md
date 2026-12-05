@@ -4,7 +4,7 @@ milestone: v1.0
 status: Planned
 pr:
 summary: Each person gets one Discord message every working morning with today's meetings, links and to-dos.
-owner_action: Confirm that the daily brief and decision notices are sent without approval (#40).
+owner_action: 
 updated_sha:
 ---
 
@@ -28,6 +28,11 @@ Planned. Not yet specced or built. Its features are tracked in the [GitHub miles
 
 - **Board member**, **Team member**: the brief starts with meetings and to-dos from Google, and gains a section with each later phase (owner, 2026-12-05).
 - **Admin**: No visible change.
+
+### Routine messages go out without approval
+
+- **Board member**, **Team member**: the daily brief and other messages built only from recorded facts arrive automatically. Anything Claude drafts in a person's name, or that changes existing Google content, waits for that person to approve (owner, 2026-12-05).
+- **Admin**: sees every automatic message in the delivery log and can pause them.
 
 ### Open Org keeps no to-do list of its own
 
