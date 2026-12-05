@@ -75,6 +75,33 @@ describe("control centre home", () => {
     expect(logged).not.toContain("secret detail xyz");
   });
 
+  it("AC-8.8 / B-3 a panel whose NESTED component throws while the page is rendered shows the placeholder, the page is 200 and the others are present", async () => {
+    function Exploding(): never {
+      throw new Error("nested secret detail xyz");
+    }
+    async function ExplodingLater(): Promise<never> {
+      await Promise.resolve();
+      throw new Error("async nested secret detail xyz");
+    }
+    const nested = panelModule("nested", ["admin", "board", "team"], () => jsx("div", null, jsx("p", null, "before"), jsx(Exploding, {})), 35);
+    const nestedAsync = panelModule("nestedasync", ["admin", "board", "team"], () => jsx("div", null, jsx(ExplodingLater, {})), 36);
+    const t = await buildTestApp({ modules: [controlCentre, nested, nestedAsync, everyone] });
+    for (const path of ["/", "/panels/nested", "/panels/nestedasync"]) {
+      const res = await t.as("team").get(path);
+      expect(res.status, path).toBe(200);
+      const html = await res.text();
+      expect(html, path).toContain("This panel could not be loaded.");
+      expect(html, path).not.toContain("secret detail xyz");
+      expect(html, path).not.toContain("before"); // a half-rendered panel is not shown
+    }
+    const home = await (await t.as("team").get("/")).text();
+    expect(home).toContain("EVERYONE-TEXT");
+    expect(home.match(/This panel could not be loaded\./g)).toHaveLength(2);
+    const logged = t.logLines.join("\n");
+    expect(logged).toContain("nested");
+    expect(logged).not.toContain("secret detail xyz");
+  });
+
   it("AC-8.7 a Team member's home page contains no Settings navigation entry and no admin panel text", async () => {
     const t = await buildTestApp({ modules: [controlCentre, adminOnly, everyone] });
     const html = await (await t.as("team").get("/")).text();
