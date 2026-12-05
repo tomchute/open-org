@@ -9,7 +9,8 @@ import { Layout } from "../../web/views/layout.js";
 import type { Actor, AppEnv } from "../../web/types.js";
 import { listLinks } from "../registry/linked-accounts.js";
 import { getPerson, listPeople } from "../registry/people.js";
-import { getDiscordServerId, setDiscordServerId } from "../settings/settings.js";
+import { getDiscordServerId, getTimeZone, setDiscordServerId } from "../settings/settings.js";
+import { formatTime } from "../../web/time.js";
 import { sendToPerson, TEST_MESSAGE_TEXT, type SendOutcome } from "./messaging.js";
 import { checkDiscord, getDiscordStatus } from "./status.js";
 
@@ -91,7 +92,7 @@ function DiscordPage(props: { actor: Actor; db: Db; notice?: string | undefined;
       <p>
         <strong>{status.message}</strong>
       </p>
-      <p class="muted">{status.checkedAt === null ? "Not checked yet" : `Last checked ${status.checkedAt}`}</p>
+      <p class="muted">{status.checkedAt === null ? "Not checked yet" : `Last checked ${formatTime(status.checkedAt, getTimeZone(db))}`}</p>
       <form method="post" action="/settings/discord/check">
         <CsrfField token={actor.csrfToken} />
         <button type="submit">Check now</button>
