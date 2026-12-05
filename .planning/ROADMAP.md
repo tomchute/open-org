@@ -40,7 +40,7 @@ are in `REQUIREMENTS.md`.
   4. Each person can link their Discord account, and the admin can send a test direct message to a linked person from the settings page.
   5. A test call to Claude succeeds with the organisation's own key, and a missing or invalid key is reported plainly on the settings page.
   6. Backing up and restoring the data volume brings the install back with people, links and settings intact.
-  7. The user registry holds one record per Workspace user with their Google ID, and an admin can add, change and remove a linked Discord, WordPress or Trello account on it, each storing a username and that tool's user ID. Looking a person up by any of those IDs returns the same record. A person can see their own record but not anyone else's linked accounts.
+  7. The user registry holds one record per Workspace user with their Google ID, with linked Discord, WordPress and Trello accounts, each storing a username and that tool's user ID. A person links their own Discord account and an admin can only remove it; an admin adds, changes and removes WordPress and Trello links. Looking a person up by any of those IDs returns the same record. A person can see their own record but not anyone else's linked accounts.
   8. After sign-in everyone lands on the Control Centre: it lists the links the admin has added to Drive folders, calendars and Discord channels, and Open Org's help pages. Admins also see connection status for Google, Discord and Claude and reach settings; other roles see neither.
 
 **Plans**: TBD
