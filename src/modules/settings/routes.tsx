@@ -26,8 +26,8 @@ function actorOf(c: Context<AppEnv>): Actor {
 function IndexPage(props: { actor: Actor; config: Config; db: Db; notice?: string }) {
   const { actor, config, db, notice } = props;
   const last = lastResults(db, getTimeZone(db));
-  const tests: Record<string, { action: string; service: "google" | "discord" | "claude" }> = {
-    GOOGLE_SERVICE_ACCOUNT_KEY: { action: "/sync/run", service: "google" },
+  const tests: Record<string, { action: string; service: "google" | "discord" | "claude"; button?: string }> = {
+    GOOGLE_SERVICE_ACCOUNT_KEY: { action: "/sync/run", service: "google", button: "Sync now (tests the key)" },
     DISCORD_BOT_TOKEN: { action: "/settings/discord/check", service: "discord" },
     ANTHROPIC_API_KEY: { action: "/settings/claude/test", service: "claude" },
   };
@@ -85,7 +85,7 @@ function IndexPage(props: { actor: Actor; config: Config; db: Db; notice?: strin
                   {t ? (
                     <form method="post" action={t.action}>
                       <CsrfField token={actor.csrfToken} />
-                      <button type="submit">Test</button>
+                      <button type="submit">{t.button ?? "Test"}</button>
                     </form>
                   ) : null}
                 </td>

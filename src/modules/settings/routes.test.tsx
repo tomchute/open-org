@@ -168,4 +168,11 @@ describe("settings routes", () => {
     await admin.post("/settings/claude/test", {});
     expect(await (await admin.get("/settings/claude")).text()).toContain("Cannot reach Claude from this server");
   });
+
+  it("B-17 the Google key's test button says it runs a sync, which changes data", async () => {
+    const t = await buildTestApp({ modules: [settings] });
+    const html = await (await t.as("admin").get("/settings")).text();
+    expect(html).toContain("Sync now (tests the key)");
+    expect(html).toMatch(/action="\/sync\/run"[\s\S]*?Sync now \(tests the key\)/);
+  });
 });
