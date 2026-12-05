@@ -1,4 +1,6 @@
 import { describe, expect, it } from "vitest";
+import { Hono } from "hono";
+import { unlistedWildcardRoutes } from "../helpers/routes.js";
 import { CONTENT_SECURITY_POLICY } from "../../src/web/middleware/security-headers.js";
 import { findByEmail } from "../../src/modules/registry/people.js";
 import { HELP_PAGES } from "../../src/modules/control-centre/help.js";
@@ -209,6 +211,21 @@ describe("route table", () => {
       expect(expectedFor(route), `${route.label} is missing from the expectation table`).toBeDefined();
     });
   }
+});
+
+describe("route coverage (B-16)", () => {
+  it("B-16 every route on ALL or under a wildcard is a known middleware entry, so none can skip the sweep", () => {
+    expect(unlistedWildcardRoutes(t.app.hono.routes)).toEqual([]);
+  });
+
+  it("B-16 the check does see an app.all route and a wildcard route that is not listed", () => {
+    const probe = new Hono();
+    probe.all("/anything", (c) => c.text("x"));
+    probe.get("/files/*", (c) => c.text("x"));
+    probe.use("*", async (_c, next) => next());
+    expect(unlistedWildcardRoutes(probe.routes)).toEqual(["ALL /anything", "GET /files/*"]);
+    expect(unlistedWildcardRoutes(probe.routes, ["ALL /*", "ALL /anything", "GET /files/*"])).toEqual([]);
+  });
 });
 
 describe("signed out", () => {

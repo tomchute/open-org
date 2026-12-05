@@ -199,4 +199,27 @@ describe("run: a complete environment", () => {
       blocker.close();
     }
   });
+
+  it("B-6 a start-up failure whose message carries secrets prints them redacted, and the logger is the default one", async () => {
+    const dir = path.join(tmp(), "data");
+    const c = io();
+    const result = await run(envFor(dir), c.io, {
+      ports: makeFakes().ports,
+      listen: false,
+      modules: [
+        {
+          id: "explodes",
+          register() {},
+          start() {
+            throw new Error(`could not start with ${SENTINELS.discordBotToken} and ${SENTINELS.privateKey} and ${SENTINELS.sessionSecret}`);
+          },
+        },
+      ],
+    });
+    expect(result.exitCode).toBe(1);
+    const text = c.err.join("\n");
+    expect(text).toContain("Open Org could not start:");
+    expect(text).toContain("[redacted]");
+    for (const secret of allSentinels) expect(text).not.toContain(secret);
+  });
 });

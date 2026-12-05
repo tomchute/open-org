@@ -1,5 +1,22 @@
-import { HTTPError, RateLimitError, REST, Routes } from "discord.js";
-import type { DiscordPort, DmFailure } from "../../ports/discord.js";
+import { Client, GatewayIntentBits, HTTPError, RateLimitError, REST, Routes } from "discord.js";
+import type { DiscordPort, DmFailure, GatewayStart } from "../../ports/discord.js";
+
+/** The Guilds intent only (D-15). No privileged intent, no message content. */
+export const GATEWAY_INTENTS = [GatewayIntentBits.Guilds];
+
+/** The slice of a discord.js `Client` the adapter uses, so tests inject one that never opens a connection. */
+export interface GatewayClientLike {
+  login(token: string): Promise<unknown>;
+  destroy(): Promise<void> | void;
+}
+
+/** Builds the real discord.js client. Building it opens nothing: only `login` connects. */
+export function createGatewayClient(): Client {
+  return new Client({ intents: GATEWAY_INTENTS });
+}
+
+/** How long a direct message waits for a login that is still in progress. */
+const GATEWAY_WAIT_MS = 10_000;
 
 export interface DiscordPortOptions {
   botToken: string;
@@ -11,6 +28,8 @@ export interface DiscordPortOptions {
   oauthBase?: string;
   /** Transport for the OAuth code exchange; default global `fetch`. Tests inject a loopback or a fake. */
   fetch?: typeof fetch;
+  /** The gateway client factory; default `createGatewayClient`. Tests inject a fake so no real connection is made. */
+  createClient?: () => GatewayClientLike;
 }
 
 /** Thrown by the adapter for any failure other than a mapped one. The message is fixed text: no token, secret or ID. */
@@ -71,10 +90,21 @@ function sanitised(e: unknown): DiscordAdapterError {
   return new DiscordAdapterError(reason, FIXED[reason]);
 }
 
+function gatewayReason(e: unknown): Extract<GatewayStart, { ok: false }>["reason"] {
+  if (typeof e === "object" && e !== null && (e as { code?: unknown }).code === "TokenInvalid") return "invalid_token"; // unverified: discord.js error code
+  const reason = mapDiscordError(e);
+  return reason === "invalid_token" || reason === "unreachable" ? reason : "unknown";
+}
+
 /**
- * The real Discord port. No gateway connection is made: Phase 1 only needs REST calls and the OAuth exchange.
- * (If a gateway client is ever added it uses the Guilds intent only.) One attempt per call: no retries, and a
+ * The real Discord port. REST calls and the OAuth exchange make one attempt per call: no retries, and a
  * rate-limit answer is rejected instead of waited on.
+ *
+ * UNVERIFIED (A-4; needs a live bot): Discord's documentation says a bot must connect to and identify with the
+ * gateway at least once before it can use the Create Message endpoint. So `start()` logs a discord.js client in
+ * with the Guilds intent only, and keeps it for the life of the process. Every assumption about the gateway is in
+ * this file: that `login()` resolving means the bot has identified; that `TokenInvalid` is the code for a bad
+ * token; that a message sent without a prior connection can fail. If any is wrong, change it here only.
  */
 export function createDiscordPort(opts: DiscordPortOptions): DiscordPort {
   const oauthBase = (opts.oauthBase ?? "https://discord.com").replace(/\/+$/, "");
@@ -87,7 +117,58 @@ export function createDiscordPort(opts: DiscordPortOptions): DiscordPort {
     ...(opts.apiBase === undefined ? {} : { api: opts.apiBase.replace(/\/+$/, "") }),
   }).setToken(opts.botToken);
 
+  const makeClient = opts.createClient ?? createGatewayClient;
+  let client: GatewayClientLike | undefined;
+  let connected = false;
+  let connecting: Promise<GatewayStart> | undefined;
+
+  async function destroyClient(): Promise<void> {
+    const c = client;
+    client = undefined;
+    connected = false;
+    try {
+      await c?.destroy();
+    } catch {
+      // closing a client that never connected can throw; nothing to report
+    }
+  }
+
+  function start(): Promise<GatewayStart> {
+    if (connected) return Promise.resolve({ ok: true });
+    connecting ??= (async (): Promise<GatewayStart> => {
+      try {
+        client ??= makeClient();
+        await client.login(opts.botToken);
+        connected = true;
+        return { ok: true };
+      } catch (e) {
+        await destroyClient(); // a retry starts from a fresh client
+        return { ok: false, reason: gatewayReason(e) }; // fixed reason only: the library's text can carry the token
+      } finally {
+        connecting = undefined;
+      }
+    })();
+    return connecting;
+  }
+
+  /** Waits (bounded) for a login that is in progress; does not start one and ignores its outcome. */
+  async function settled(): Promise<void> {
+    const pending = connecting;
+    if (pending === undefined) return;
+    let timer: NodeJS.Timeout | undefined;
+    await Promise.race([pending, new Promise<void>((r) => (timer = setTimeout(r, GATEWAY_WAIT_MS)))]);
+    clearTimeout(timer);
+  }
+
   return {
+    start,
+
+    async stop() {
+      const pending = connecting;
+      if (pending !== undefined) await pending;
+      await destroyClient();
+    },
+
     authorizeUrl({ state, redirectUri }) {
       const q = new URLSearchParams({
         client_id: opts.clientId,
@@ -161,6 +242,9 @@ export function createDiscordPort(opts: DiscordPortOptions): DiscordPort {
       } catch (e) {
         return { ok: false, reason: mapDiscordError(e) === "invalid_token" ? "invalid_token" : "unreachable" };
       }
+      // "Check now" doubles as the retry for a gateway login that failed at start-up.
+      const gateway = await start();
+      if (!gateway.ok) return { ok: false, reason: gateway.reason === "invalid_token" ? "invalid_token" : "unreachable" };
       if (guildId === undefined) return { ok: true };
       try {
         await rest.get(Routes.guild(guildId));
@@ -173,6 +257,7 @@ export function createDiscordPort(opts: DiscordPortOptions): DiscordPort {
     },
 
     async sendDirectMessage(userId, text) {
+      await settled();
       try {
         const channel = (await rest.post(Routes.userChannels(), { body: { recipient_id: userId } })) as { id?: unknown };
         if (typeof channel.id !== "string") return { ok: false, reason: "unknown" };

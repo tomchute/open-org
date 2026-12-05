@@ -80,3 +80,9 @@ export function consumeAttempt(db: Db, state: string, purpose: OauthPurpose, now
 export function purgeExpiredAttempts(db: Db, now: Date): number {
   return db.prepare("delete from oauth_attempts where expires_at <= ?").run(now.toISOString()).changes;
 }
+
+/** How many attempts of this purpose have not expired. */
+export function countLiveAttempts(db: Db, purpose: OauthPurpose, now: Date): number {
+  const row = db.prepare("select count(*) as n from oauth_attempts where purpose = ? and expires_at > ?").get(purpose, now.toISOString()) as { n: number };
+  return row.n;
+}

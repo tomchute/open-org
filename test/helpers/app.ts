@@ -69,9 +69,11 @@ function fakeAuthenticator(db: Db, now: () => Date): Authenticator {
     const [role, id] = header.split(":");
     const personId = Number(id);
     if ((role !== "admin" && role !== "board" && role !== "team") || !Number.isInteger(personId)) return undefined;
-    let row = db.prepare("select id, email, display_name from people where id = ?").get(personId) as
-      | { id: number; email: string; display_name: string }
+    let row = db.prepare("select id, email, display_name, active from people where id = ?").get(personId) as
+      | { id: number; email: string; display_name: string; active: number }
       | undefined;
+    // Like the real session loader: an inactive person has no session (A-11).
+    if (row && row.active !== 1) return undefined;
     if (!row) {
       const at = now().toISOString();
       const email = `person${personId}@example.org`;
@@ -79,7 +81,7 @@ function fakeAuthenticator(db: Db, now: () => Date): Authenticator {
       db.prepare(
         "insert into people (id, email, display_name, role, active, created_at, updated_at) values (?, ?, ?, ?, 1, ?, ?)",
       ).run(personId, email, displayName, role, at, at);
-      row = { id: personId, email, display_name: displayName };
+      row = { id: personId, email, display_name: displayName, active: 1 };
     } else {
       db.prepare("update people set role = ? where id = ?").run(role, personId);
     }

@@ -8,6 +8,8 @@ import { REGISTRY_MESSAGES } from "./api-routes.js";
 import { recent, type HistoryEntry } from "./history.js";
 import { listTools, type ToolDef } from "./known-tools.js";
 import { listLinks, type Link } from "./linked-accounts.js";
+import { getTimeZone } from "../settings/settings.js";
+import { formatTime } from "../../web/time.js";
 import { getPerson, listPeople, type Person } from "./people.js";
 
 const ROLE_LABEL: Record<Role, string> = { admin: "Admin", board: "Board member", team: "Team member" };
@@ -98,8 +100,8 @@ function detailText(detail: Record<string, unknown>): string {
     .join(", ");
 }
 
-function PersonPage(props: { person: Person; links: Link[]; history: HistoryEntry[]; actor: Actor; notice: string | undefined }) {
-  const { person, links, history, actor, notice } = props;
+function PersonPage(props: { person: Person; links: Link[]; history: HistoryEntry[]; actor: Actor; notice: string | undefined; timeZone: string }) {
+  const { person, links, history, actor, notice, timeZone } = props;
   const base = `/people/${person.id}`;
   return (
     <Layout title={person.displayName} actor={actor} {...(notice ? { notice } : {})}>
@@ -165,7 +167,7 @@ function PersonPage(props: { person: Person; links: Link[]; history: HistoryEntr
       ) : (
         <ul>
           {history.map((h) => (
-            <li>{`${h.at} ${h.kind} by ${h.actorName ?? "the system"} ${detailText(h.detail)}`.trim()}</li>
+            <li>{`${formatTime(h.at, timeZone)} ${h.kind} by ${h.actorName ?? "the system"} ${detailText(h.detail)}`.trim()}</li>
           ))}
         </ul>
       )}
@@ -197,7 +199,7 @@ export function registerPages(ctx: ModuleContext): void {
     const person = /^[0-9]{1,9}$/.test(raw) ? getPerson(db, Number(raw)) : undefined;
     if (!person) return c.text("Not found.", 404);
     return c.html(
-      <PersonPage person={person} links={listLinks(db, person.id)} history={recent(db, person.id, 20)} actor={actor} notice={flash(c, REGISTRY_MESSAGES)} />,
+      <PersonPage person={person} links={listLinks(db, person.id)} history={recent(db, person.id, 20)} actor={actor} notice={flash(c, REGISTRY_MESSAGES)} timeZone={getTimeZone(db)} />,
     );
   });
 }

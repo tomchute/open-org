@@ -48,6 +48,8 @@ export const REGISTRY_MESSAGES: Record<string, string> = {
   role_changed: "Role updated.",
   link_saved: "Link saved.",
   link_removed: "Link removed.",
+  sync_ok: "The directory sync finished.",
+  sync_failed: "The directory sync did not finish and nothing was changed. The reason is on the Status panel on Home.",
   last_admin: "There must always be at least one active Admin.",
   duplicate_external_id: "That ID is already linked to another person.",
   already_linked: "That account is already linked; remove it first.",

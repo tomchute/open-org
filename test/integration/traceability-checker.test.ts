@@ -3,7 +3,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { describe, expect, it } from "vitest";
 // @ts-expect-error the checker is a plain .mjs script
-import { acceptanceIds, checkTraceability } from "../../scripts/check-traceability.mjs";
+import { acceptanceIds, checkTraceability, containerLayerIds } from "../../scripts/check-traceability.mjs";
 
 const root = path.resolve(import.meta.dirname, "../..");
 const specPath = path.join(root, "test/fixtures/traceability/spec.md");
@@ -73,5 +73,34 @@ describe("traceability checker", () => {
     } finally {
       fs.rmSync(tmp, { force: true });
     }
+  });
+
+  it("B-5 a criterion marked as needing Docker is reported PARTIAL, never as a plain pass, and a missing test is still MISSING", () => {
+    const marked = "- AC-1.1 Two layers. [container layer: needs Docker]\n- AC-1.2 Plain.\n- AC-1.3 Marked and untested. [container layer: needs Docker]\n- AC-1.4 removed (D-13): gone [container layer: needs Docker]";
+    expect(containerLayerIds(marked) as string[]).toEqual(["AC-1.1", "AC-1.3"]);
+    const tmp = path.join(root, "test/fixtures/traceability/.marked");
+    fs.mkdirSync(tmp, { recursive: true });
+    try {
+      fs.writeFileSync(path.join(tmp, "spec.md"), marked);
+      fs.writeFileSync(path.join(tmp, "report.json"), JSON.stringify(reportWith(["AC-1.1 a", "passed"], ["AC-1.2 a", "passed"])));
+      const run = spawnSync(process.execPath, [path.join(root, "scripts/check-traceability.mjs"), "--spec", path.join(tmp, "spec.md"), "--report", path.join(tmp, "report.json")], { encoding: "utf8" });
+      expect(run.status).toBe(1); // AC-1.3 has no test
+      expect(run.stdout).toContain("PARTIAL AC-1.1 covered by tests except the container layer, which needs Docker");
+      expect(run.stdout).toContain("MISSING AC-1.3");
+      expect(run.stdout).not.toContain("PARTIAL AC-1.2");
+      expect(run.stdout).not.toContain("PARTIAL AC-1.3");
+
+      fs.writeFileSync(path.join(tmp, "report.json"), JSON.stringify(reportWith(["AC-1.1 a", "passed"], ["AC-1.2 a", "passed"], ["AC-1.3 a", "passed"])));
+      const ok = spawnSync(process.execPath, [path.join(root, "scripts/check-traceability.mjs"), "--spec", path.join(tmp, "spec.md"), "--report", path.join(tmp, "report.json")], { encoding: "utf8" });
+      expect(ok.status).toBe(0);
+      expect(ok.stdout).toContain("1 acceptance criteria fully covered by passing tests; 2 covered except the container layer, which needs Docker");
+    } finally {
+      fs.rmSync(tmp, { recursive: true, force: true });
+    }
+  });
+
+  it("B-5 the real Phase 1 spec marks AC-1.1 as needing Docker for its container layer", () => {
+    const real = fs.readFileSync(path.join(root, ".planning/phases/01-foundation/01-SPEC.md"), "utf8");
+    expect(containerLayerIds(real) as string[]).toEqual(["AC-1.1"]);
   });
 });

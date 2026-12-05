@@ -18,4 +18,11 @@ describe("history", () => {
     expect(entries[0]).toMatchObject({ actorId: admin.id, actorName: "Ada", at: "2026-01-01T00:00:24.000Z", kind: "role.changed" });
     expect(recent(db, p.id, 3)).toHaveLength(3);
   });
+
+  it("the history kinds include discord.message, so a message log entry goes through the same service as every other entry", () => {
+    const db = makeTestDb();
+    const p = insertPerson(db, { email: "p@example.org", displayName: "Pat" }, "2026-01-01T00:00:00.000Z");
+    record(db, { subjectId: p.id, kind: "discord.message", detail: { kind: "test", ok: true } }, "2026-01-01T00:00:01.000Z");
+    expect(recent(db, p.id)[0]).toMatchObject({ kind: "discord.message", actorId: null, detail: { kind: "test", ok: true } });
+  });
 });

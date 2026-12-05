@@ -16,7 +16,9 @@ export function ensureFirstAdmin(
   if (countActiveAdmins(db) > 0) return "ok";
   const person = findByEmail(db, config.firstAdminEmail, { activeOnly: true });
   if (!person) {
-    log.warn("no active admin and the first admin is not active; see the README recovery section");
+    // An empty registry is a fresh install, not a recovery case (B-10).
+    const people = db.prepare("SELECT COUNT(*) AS n FROM people").get() as { n: number };
+    if (people.n > 0) log.warn("no active admin and the first admin is not active; see the README recovery section");
     return "no_active_admin";
   }
   grantAdmin(db, person.id, now, "first admin restored");

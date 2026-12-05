@@ -30,7 +30,8 @@ export function captureSink(): Sink & { lines: string[] } {
   };
 }
 
-function makeRedactor(values: string[]): (s: string) => string {
+/** Replaces every given secret value in a piece of text. Longest values first, so a secret that contains another goes whole. */
+export function makeRedactor(values: string[]): (s: string) => string {
   // Longest first so a secret that contains another is replaced whole.
   const list = values.filter((v) => v !== "").sort((a, b) => b.length - a.length);
   return (s) => {

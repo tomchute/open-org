@@ -12,6 +12,7 @@ import {
 import registry from "../registry/index.js";
 import { getPerson, insertPerson, listPeople, setActive } from "../registry/people.js";
 import auth from "./index.js";
+import { MAX_LIVE_GOOGLE_ATTEMPTS } from "./routes.js";
 
 const T0 = "2026-01-01T00:00:00.000Z";
 const JSON_ACCEPT = { accept: "application/json" };
@@ -317,5 +318,43 @@ describe("sign-in routes", () => {
     expect(logs).not.toContain("tam@example.org");
     expect(logs).not.toContain(t.config.sessionSecret);
     for (const l of t.logLines) expect(l).not.toContain("code-");
+  });
+
+  it("A-7 the expiry column used by the purge is indexed, and a flood of sign-in starts is refused once too many are live", async () => {
+    const t = await app();
+    const indexes = (t.db.prepare("PRAGMA index_list(oauth_attempts)").all() as { name: string }[]).map((r) => r.name);
+    expect(indexes).toContain("oauth_attempts_expires");
+    const plan = (t.db.prepare("EXPLAIN QUERY PLAN DELETE FROM oauth_attempts WHERE expires_at <= ?").all("x") as { detail: string }[]).map((r) => r.detail).join(" ");
+    expect(plan).toContain("oauth_attempts_expires");
+
+    const insert = t.db.prepare("INSERT INTO oauth_attempts (state, purpose, nonce, code_verifier, created_at, expires_at) VALUES (?, 'google', 'n', 'v', ?, ?)");
+    const live = "2026-01-01T00:09:00.000Z";
+    t.db.transaction(() => {
+      for (let i = 0; i < MAX_LIVE_GOOGLE_ATTEMPTS; i++) insert.run(`flood-${i}`, T0, live);
+    })();
+    const refused = await t.anonymous.get("/auth/google/start");
+    expect(refused.status).toBe(503);
+    expect(refused.headers.get("location")).toBeNull();
+    expect(await refused.text()).toContain("Too many sign-in attempts");
+    expect(t.db.prepare("SELECT COUNT(*) AS n FROM oauth_attempts").get()).toEqual({ n: MAX_LIVE_GOOGLE_ATTEMPTS });
+    // Expired attempts do not count: ten minutes later the same request succeeds.
+    t.clock.advance(11 * 60_000);
+    expect((await t.anonymous.get("/auth/google/start")).status).toBe(302);
+  });
+
+  it("A-11 the verifier the callback sends hashes (S256) to the challenge the start step sent, and each sign-in gets the nonce of its own authorisation", async () => {
+    const t = await app();
+    const first = await startSignIn(t);
+    const second = await startSignIn(t);
+    const challenges = t.fakes.googleSignIn.calls.filter((c) => c.method === "authorizeUrl").map((c) => (c.args[0] as { codeChallenge: string; nonce: string }));
+    expect(challenges).toHaveLength(2);
+    expect(challenges[0]!.nonce).not.toBe(challenges[1]!.nonce);
+    // Complete the FIRST sign-in after the second was started: it must still succeed with its own nonce.
+    t.fakes.googleSignIn.setClaims("c1", { sub: "tok-3", email: "tam@example.org", email_verified: true, hd: "example.org" });
+    const res = await t.anonymous.get(`/auth/google/callback?state=${encodeURIComponent(first.state)}&code=c1`, { headers: { cookie: first.loginCookie } });
+    expect(res.status).toBe(302);
+    expect(res.headers.get("location")).toBe("/");
+    expect(t.fakes.googleSignIn.verifiedChallenges).toEqual([challenges[0]!.codeChallenge]);
+    void second;
   });
 });

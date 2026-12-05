@@ -49,6 +49,20 @@ describe("POST /sync/run", () => {
     expect(await json.json()).toMatchObject({ ok: false, reason: expect.stringContaining("Google refused") });
   });
 
+  it("Sync now shows a notice on the People page afterwards, for success and for failure (builders' note)", async () => {
+    const t = await buildTestApp({ modules: [directorySync, registry] });
+    t.fakes.googleDirectory.setUsers(users);
+    const admin = t.as("admin");
+    const ok = await admin.post("/sync/run", {});
+    const okPage = await (await admin.get(ok.headers.get("location") as string)).text();
+    expect(okPage).toContain("The directory sync finished.");
+    t.fakes.googleDirectory.failAlways(new DirectoryError("auth"));
+    const bad = await admin.post("/sync/run", {});
+    const badPage = await (await admin.get(bad.headers.get("location") as string)).text();
+    expect(badPage).toContain("The directory sync did not finish and nothing was changed");
+    expect(badPage).not.toContain("The directory sync finished.");
+  });
+
   it("the sync form needs the CSRF token and a same-site Origin", async () => {
     const t = await buildTestApp({ modules: [directorySync, registry] });
     t.fakes.googleDirectory.setUsers(users);

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { loadConfig, secretValues } from "./index.js";
+import { loadConfig, placeholderVariables, secretValues } from "./index.js";
 import { SECRET_NAMES } from "./secrets.js";
 
 const REQUIRED = [
@@ -30,7 +30,7 @@ function goodEnv(): Record<string, string> {
     DISCORD_BOT_TOKEN: "SENTINEL-BOT-TOKEN",
     DISCORD_CLIENT_ID: "1001",
     DISCORD_CLIENT_SECRET: "SENTINEL-DISCORD-SECRET",
-    OPEN_ORG_SESSION_SECRET: "SENTINEL-SESSION-SECRET",
+    OPEN_ORG_SESSION_SECRET: "SENTINEL-SESSION-SECRET-0123456789",
   };
 }
 
@@ -82,6 +82,23 @@ describe("loadConfig", () => {
       expect(r.invalid.map((i) => i.name).sort()).toEqual(
         ["GOOGLE_SERVICE_ACCOUNT_KEY", "OPEN_ORG_FIRST_ADMIN_EMAIL", "OPEN_ORG_SYNC_INTERVAL_MINUTES"].sort(),
       );
+    }
+  });
+
+  it("A-5 / B-2 a sync interval outside 5 to 1440 minutes is refused by variable name, because Node turns a delay over 24.8 days into 1 ms", () => {
+    for (const bad of ["0", "4", "1441", "36000", "50000", "9007199254740991", "abc", "1.5"]) {
+      const r = loadConfig({ ...goodEnv(), OPEN_ORG_SYNC_INTERVAL_MINUTES: bad }, noFiles);
+      expect(r.ok, bad).toBe(false);
+      if (!r.ok) {
+        const found = r.invalid.find((i) => i.name === "OPEN_ORG_SYNC_INTERVAL_MINUTES");
+        expect(found, bad).toBeDefined();
+        if (/^\d+$/.test(bad)) expect(found?.reason).toBe("must be between 5 and 1440");
+      }
+    }
+    for (const good of ["5", "60", "1440"]) {
+      const r = loadConfig({ ...goodEnv(), OPEN_ORG_SYNC_INTERVAL_MINUTES: good }, noFiles);
+      expect(r.ok, good).toBe(true);
+      if (r.ok) expect(r.config.syncIntervalMinutes).toBe(Number(good));
     }
   });
 
@@ -142,8 +159,38 @@ describe("loadConfig", () => {
     const r = loadConfig({ ...goodEnv(), ANTHROPIC_API_KEY: "sk-ant-TEST-0000" }, noFiles);
     if (!r.ok) throw new Error("expected ok");
     const values = secretValues(r.config);
-    for (const s of ["SENTINEL-GOOGLE-SECRET", "SENTINEL-BOT-TOKEN", "SENTINEL-DISCORD-SECRET", "SENTINEL-SESSION-SECRET", "sk-ant-TEST-0000", "SENTINEL-PRIVATE-KEY"]) {
+    for (const s of ["SENTINEL-GOOGLE-SECRET", "SENTINEL-BOT-TOKEN", "SENTINEL-DISCORD-SECRET", "SENTINEL-SESSION-SECRET-0123456789", "sk-ant-TEST-0000", "SENTINEL-PRIVATE-KEY"]) {
       expect(values).toContain(s);
     }
+  });
+
+  it("A-8 a session secret shorter than 32 characters is refused by variable name, without echoing it", () => {
+    for (const short of ["x", "a-short-secret", "x".repeat(31)]) {
+      const r = loadConfig({ ...goodEnv(), OPEN_ORG_SESSION_SECRET: short }, noFiles);
+      expect(r.ok, short).toBe(false);
+      if (!r.ok) {
+        expect(r.invalid).toEqual([{ name: "OPEN_ORG_SESSION_SECRET", reason: "must be at least 32 characters (make one with: openssl rand -hex 32)" }]);
+        expect(JSON.stringify(r)).not.toContain(short === "x" ? "xx" : short);
+      }
+    }
+    expect(loadConfig({ ...goodEnv(), OPEN_ORG_SESSION_SECRET: "x".repeat(32) }, noFiles).ok).toBe(true);
+  });
+
+  it("A-8 secretValues also lists the forms a secret can take on the wire: the key's raw text, its JSON-escaped private key, the Basic-auth pairs and URL-encoded values", () => {
+    const rawKey = '{ "client_email": "svc@example.org",\n  "private_key": "-----BEGIN PRIVATE KEY-----\\nSENTINEL-LINE\\n-----END PRIVATE KEY-----\\n" }';
+    const r = loadConfig({ ...goodEnv(), GOOGLE_SERVICE_ACCOUNT_KEY: rawKey, GOOGLE_CLIENT_SECRET: "sec ret/1+2" }, noFiles);
+    if (!r.ok) throw new Error("expected ok");
+    const values = secretValues(r.config);
+    expect(values).toContain(rawKey);
+    expect(values).toContain("-----BEGIN PRIVATE KEY-----\\nSENTINEL-LINE\\n-----END PRIVATE KEY-----\\n");
+    expect(values).toContain(Buffer.from("client-1001:sec ret/1+2").toString("base64"));
+    expect(values).toContain(Buffer.from("1001:SENTINEL-DISCORD-SECRET").toString("base64"));
+    expect(values).toContain(encodeURIComponent("sec ret/1+2"));
+  });
+
+  it("B-18 check-config style: values still holding the .env.example placeholder are found by variable name", () => {
+    const env = { ...goodEnv(), DISCORD_BOT_TOKEN: "replace-with-the-bot-token", GOOGLE_SERVICE_ACCOUNT_KEY: JSON.stringify({ client_email: "a@b.example", private_key: "replace-with-the-private-key" }) };
+    expect(placeholderVariables(env).sort()).toEqual(["DISCORD_BOT_TOKEN", "GOOGLE_SERVICE_ACCOUNT_KEY"]);
+    expect(placeholderVariables(goodEnv())).toEqual([]);
   });
 });

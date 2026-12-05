@@ -4,6 +4,7 @@ import type { Clock } from "../../ports/clock.js";
 import type { DmFailure } from "../../ports/discord.js";
 import type { Ports } from "../../ports/index.js";
 import { listLinks } from "../registry/linked-accounts.js";
+import { record as recordHistory } from "../registry/history.js";
 import { getPerson } from "../registry/people.js";
 
 export type SendOutcome = { ok: true } | { ok: false; reason: DmFailure | "no_link" | "inactive" };
@@ -34,12 +35,7 @@ export async function sendToPerson(
   const record = (outcome: SendOutcome): SendOutcome => {
     const detail: Record<string, unknown> = { kind, ok: outcome.ok };
     if (!outcome.ok) detail["reason"] = outcome.reason;
-    db.prepare("INSERT INTO activity_log (at, actor_id, subject_id, kind, detail) VALUES (?, ?, ?, 'discord.message', ?)").run(
-      clock.now().toISOString(),
-      opts.actorId ?? null,
-      person ? personId : null,
-      JSON.stringify(detail),
-    );
+    recordHistory(db, { actorId: opts.actorId, subjectId: person ? personId : undefined, kind: "discord.message", detail }, clock.now().toISOString());
     log?.info("discord message", { kind, ok: outcome.ok, ...(outcome.ok ? {} : { reason: outcome.reason }) });
     return outcome;
   };

@@ -119,6 +119,25 @@ describe("Control Centre", () => {
     expect(await (await admin.get("/")).text()).not.toContain("This panel could not be loaded.");
   });
 
+  it("AC-8.8 / B-3 a panel that throws inside a nested component, in the real app, leaves the home page 200 with the other panels", async () => {
+    const { t, admin, team } = await world();
+    function Child(): never {
+      throw new Error("no such table: nested_detail");
+    }
+    t.app.panels.register({ id: "nested-failure", title: "Nested", roles: ["admin", "board", "team"], order: 5, render: () => jsx("div", null, jsx(Child, {})) });
+    for (const client of [admin, team]) {
+      const res = await client.get("/");
+      expect(res.status).toBe(200);
+      const html = await res.text();
+      expect(html).toContain("This panel could not be loaded.");
+      expect(html).not.toContain("nested_detail");
+      expect(panelIds(html)).toContain("links");
+      expect(panelIds(html)).toContain("help");
+    }
+    expect(t.logLines.join("\n")).toContain("nested-failure");
+    expect(t.logLines.join("\n")).not.toContain("nested_detail");
+  });
+
   it("AC-9.5 the fake call logs equal the sign-in and directory calls exactly", async () => {
     const { t, admin, team } = await world();
     const snapshot = (): string =>

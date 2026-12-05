@@ -6,6 +6,10 @@
 // A criterion is a bullet line of the spec that begins with an id such as `AC-8.3`, unless the line says
 // `removed (D-`. A test covers an id when it passed and its TITLE begins with that id followed by a space
 // (or is the id alone). Test titles are read from a Vitest JSON report; source files are never searched.
+//
+// A criterion line of the spec may end with `[container layer: needs Docker]`. Tests alone can then never prove
+// all of it, so the checker reports it as PARTIAL (covered by tests except the container layer) instead of a plain
+// pass. The marker is read from the spec, not from any source file. A missing test is still MISSING.
 import { spawnSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -22,6 +26,18 @@ export function acceptanceIds(specText) {
     const m = ID.exec(line);
     if (!m || line.includes("removed (D-")) continue;
     if (!ids.includes(m[1])) ids.push(m[1]);
+  }
+  return ids;
+}
+
+const CONTAINER_MARKER = "[container layer: needs Docker]";
+
+/** The ids whose spec line says part of the criterion needs Docker, in spec order. */
+export function containerLayerIds(specText) {
+  const ids = [];
+  for (const line of specText.split(/\r?\n/)) {
+    const m = ID.exec(line);
+    if (m && !line.includes("removed (D-") && line.includes(CONTAINER_MARKER) && !ids.includes(m[1])) ids.push(m[1]);
   }
   return ids;
 }
@@ -65,13 +81,21 @@ function main() {
   }
   try {
     const report = JSON.parse(fs.readFileSync(reportPath, "utf8"));
-    const { missing, covered } = checkTraceability(fs.readFileSync(specPath, "utf8"), report);
+    const specText = fs.readFileSync(specPath, "utf8");
+    const { missing, covered } = checkTraceability(specText, report);
+    const partial = containerLayerIds(specText).filter((id) => covered.includes(id));
+    for (const id of partial) process.stdout.write(`PARTIAL ${id} covered by tests except the container layer, which needs Docker\n`);
+    const full = covered.length - partial.length;
     if (missing.length > 0) {
       for (const id of missing) process.stdout.write(`MISSING ${id}\n`);
-      process.stdout.write(`${covered.length} covered, ${missing.length} missing\n`);
+      process.stdout.write(`${full} fully covered, ${partial.length} covered except the container layer, ${missing.length} missing\n`);
       process.exitCode = 1;
     } else {
-      process.stdout.write(`All ${covered.length} acceptance criteria have a passing test\n`);
+      process.stdout.write(
+        partial.length === 0
+          ? `All ${covered.length} acceptance criteria have a passing test\n`
+          : `${full} acceptance criteria fully covered by passing tests; ${partial.length} covered except the container layer, which needs Docker\n`,
+      );
     }
   } finally {
     if (tempDir) fs.rmSync(tempDir, { recursive: true, force: true });

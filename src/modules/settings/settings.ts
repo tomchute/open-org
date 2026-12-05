@@ -20,15 +20,31 @@ export function setSetting(db: Db, key: string, value: string, now: Date): void 
   ).run(key, value, now.toISOString());
 }
 
+/**
+ * The canonical IANA spelling of a time zone name, or undefined when the text is not one. The text is trimmed
+ * first. `Intl.DateTimeFormat` alone also accepts offsets such as `+05:00` and abbreviations such as `EST`, which
+ * are not zone names, so the result must be `UTC` or a name the runtime lists as a time zone (B-12).
+ */
+export function canonicalTimeZone(v: string): string | undefined {
+  if (typeof v !== "string" || v.trim() === "") return undefined;
+  const typed = v.trim();
+  // A name is `Area/Place`, or UTC. Abbreviations such as EST or GMT are aliases the runtime resolves silently.
+  if (typed.toUpperCase() !== "UTC" && !typed.includes("/")) return undefined;
+  let resolved: string;
+  try {
+    resolved = new Intl.DateTimeFormat("en-GB", { timeZone: typed }).resolvedOptions().timeZone;
+  } catch {
+    return undefined;
+  }
+  if (resolved === "UTC" || Intl.supportedValuesOf("timeZone").includes(resolved)) return resolved;
+  return undefined;
+}
+
 /** A reason when the value is not a usable time zone name, otherwise undefined. */
 export function validateTimeZone(v: string): string | undefined {
   if (typeof v !== "string" || v.trim() === "") return "Enter a time zone name such as Europe/London.";
-  try {
-    new Intl.DateTimeFormat(undefined, { timeZone: v });
-    return undefined;
-  } catch {
-    return "That is not a time zone name this server knows. Use a name such as Europe/London.";
-  }
+  if (canonicalTimeZone(v) === undefined) return "That is not a time zone name this server knows. Use a name such as Europe/London.";
+  return undefined;
 }
 
 /** A reason when the list is not a non-empty set of weekday names without duplicates, otherwise undefined. */
@@ -81,7 +97,7 @@ export function saveGeneralSettings(
   }
   const ordered = WEEKDAYS.filter((d) => input.workingDays.includes(d));
   db.transaction(() => {
-    setSetting(db, KEY_TIME_ZONE, input.timeZone.trim(), now);
+    setSetting(db, KEY_TIME_ZONE, canonicalTimeZone(input.timeZone) as string, now);
     setSetting(db, KEY_WORKING_DAYS, ordered.join(","), now);
   })();
   return { ok: true };

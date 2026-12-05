@@ -1,4 +1,5 @@
 import type { Hono } from "hono";
+import { raw } from "hono/html";
 import type { Config } from "../../config/index.js";
 import type { Db } from "../../db/connection.js";
 import type { Logger } from "../../log.js";
@@ -18,12 +19,13 @@ export interface HomeDeps {
 
 const PLACEHOLDER = "This panel could not be loaded.";
 
-function PanelSection(props: { panel: Panel; content: PanelContent | undefined; failed: boolean }) {
-  const { panel, content, failed } = props;
+/** `html` is the panel's finished markup, already evaluated (see renderPanel). */
+function PanelSection(props: { panel: Panel; html: string | undefined }) {
+  const { panel, html } = props;
   return (
     <section id={`panel-${panel.id}`} class="panel">
       <h2>{panel.title}</h2>
-      {failed ? <p class="panel-error">{PLACEHOLDER}</p> : content}
+      {html === undefined ? <p class="panel-error">{PLACEHOLDER}</p> : raw(html)}
     </section>
   );
 }
@@ -34,12 +36,16 @@ export function registerHome(deps: HomeDeps): void {
 
   async function renderPanel(panel: Panel, actor: Actor) {
     try {
-      const content = await panel.render({ actor, db, config, clock });
-      return <PanelSection panel={panel} content={content} failed={false} />;
+      const content: PanelContent = await panel.render({ actor, db, config, clock });
+      // Hono evaluates function components lazily, when the tree is turned into a string. Doing that here, inside
+      // the try, is what makes a throw in a nested component land in the catch instead of failing the whole page (B-3).
+      // `toString()` escapes everything, so the finished markup is safe to insert with raw().
+      const html = await content.toString();
+      return <PanelSection panel={panel} html={html} />;
     } catch {
       // Panel id only: the error message could carry data from the panel.
       log.error("panel render failed", { panel: panel.id });
-      return <PanelSection panel={panel} content={undefined} failed={true} />;
+      return <PanelSection panel={panel} html={undefined} />;
     }
   }
 

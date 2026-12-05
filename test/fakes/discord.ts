@@ -1,4 +1,4 @@
-import type { DiscordPort, DmFailure } from "../../src/ports/discord.js";
+import type { DiscordPort, DmFailure, GatewayStart } from "../../src/ports/discord.js";
 
 type Connection = Awaited<ReturnType<DiscordPort["checkConnection"]>>;
 
@@ -11,6 +11,25 @@ export class FakeDiscord implements DiscordPort {
   private botGuilds = new Set<string>();
   private connection: Connection = { ok: true };
   private dmFailure: DmFailure | undefined;
+
+  private gateway: GatewayStart = { ok: true };
+  /** How many times the bot was started and stopped (kept out of `calls`, which records what a request caused). */
+  starts = 0;
+  stops = 0;
+
+  setGateway(result: GatewayStart): void {
+    this.gateway = result;
+  }
+
+  start(): Promise<GatewayStart> {
+    this.starts++;
+    return Promise.resolve(this.gateway);
+  }
+
+  stop(): Promise<void> {
+    this.stops++;
+    return Promise.resolve();
+  }
 
   setIdentity(code: string, identity: { id: string; username: string }): void {
     this.identities.set(code, { ...identity });

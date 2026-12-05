@@ -23,8 +23,6 @@ export interface SyncCounts {
 export interface ReconcileHooks {
   /** Called after each person is handled, with a running count from 1. A test throws from it to fail mid-apply. */
   afterStep?(n: number): void;
-  /** Emails of people a sync must not deactivate for being absent from the snapshot (the first Admin). */
-  keepActiveEmails?: string[];
 }
 
 /** Thrown inside the transaction, so the whole sync rolls back. The message is plain text for the Admin. */
@@ -80,10 +78,9 @@ export function reconcile(db: Db, snapshot: DirectoryUser[], now: string, hooks:
       counts.deactivated++;
       done();
     }
-    const keep = new Set((hooks.keepActiveEmails ?? []).map((m) => m.trim().toLowerCase()));
     const claimedEmails = new Set(entries.filter((e) => e.active).map((e) => e.user.primaryEmail.toLowerCase()));
     for (const p of listPeople(db)) {
-      if (!p.active || p.googleId === null || byId.has(p.googleId) || keep.has(p.email.toLowerCase())) continue;
+      if (!p.active || p.googleId === null || byId.has(p.googleId)) continue;
       setActive(db, p.id, false, claimedEmails.has(p.email.toLowerCase()) ? "email_reused" : "deleted", now);
       counts.deactivated++;
       done();

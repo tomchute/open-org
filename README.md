@@ -147,21 +147,33 @@ environment (or in a file named by `<NAME>_FILE`), never in the database, a back
 | `DISCORD_BOT_TOKEN` | yes | yes | The bot token from step 4. |
 | `DISCORD_CLIENT_ID` | no | yes | The Discord application ID from step 4. |
 | `DISCORD_CLIENT_SECRET` | yes | yes | The Discord client secret from step 4. |
-| `OPEN_ORG_SESSION_SECRET` | yes | yes | A long random string that signs sign-in sessions. Make one with `openssl rand -hex 32`. |
+| `OPEN_ORG_SESSION_SECRET` | yes | yes | A random string of at least 32 characters that signs sign-in sessions. Make one with `openssl rand -hex 32`. |
 | `ANTHROPIC_API_KEY` | yes | no | Your Anthropic API key (step 5). |
 | `OPEN_ORG_CLAUDE_MODEL` | no | no | The Claude model ID for the connection test. No default in code. |
 | `OPEN_ORG_DATA_DIR` | no | no | Where the database lives. Default `/data`; the container already sets it. |
 | `OPEN_ORG_PORT` | no | no | The port inside the container. Default `3000`. |
-| `OPEN_ORG_SYNC_INTERVAL_MINUTES` | no | no | How often the directory is read. Default `60`. |
+| `OPEN_ORG_SYNC_INTERVAL_MINUTES` | no | no | How often the directory is read, from 5 to 1440 minutes. Default `60`. |
 
-Each secret can instead be supplied as `<NAME>_FILE`, the path of a file holding the value (for example
-`GOOGLE_SERVICE_ACCOUNT_KEY_FILE=/run/secrets/google_key` with Docker or Compose secrets). If both are set the
-plain variable wins. Starting with a required variable missing or malformed stops Open Org at once with a
+Each secret can instead be supplied as `<NAME>_FILE`, the path of a file holding the value. If both are set the
+plain variable wins.
+
+**Plain variable or file?** A secret in `.env` is a plain environment variable, so anyone who can run
+`docker inspect` on the host (every member of the `docker` group) can read it, and so can anything that reads
+`/proc/1/environ` in the container. That is acceptable for the lower-risk secrets on a server only you administer. For the
+**service-account key**, which can read directory data for the whole organisation, use the file form:
+`GOOGLE_SERVICE_ACCOUNT_KEY_FILE`, pointing at a file that only you can read, mounted into the container read-only.
+That read-only secrets mount is the one permitted exception to "one data volume, no other mount": the data
+volume is still the only place Open Org writes. With `docker run`, put the key in `~/open-org-secrets/google-key.json`
+(`chmod 600`), delete the `GOOGLE_SERVICE_ACCOUNT_KEY` line from `.env`, add `GOOGLE_SERVICE_ACCOUNT_KEY_FILE=/run/secrets/google-key.json`
+to `.env`, and add `-v "$HOME/open-org-secrets":/run/secrets:ro` to the `docker run` command of step 7. With Compose,
+use the `secrets:` block in `docker-compose.example.yml`, which does the same thing. The container runs as user ID 1000, so
+the file must be readable by that user (`sudo chown 1000:1000` on the file, mode 600). Starting with a required variable missing or malformed stops Open Org at once with a
 plain message naming the **variable** (never its value). You can check without starting it:
-`docker run --rm --env-file .env open-org node dist/cli.js check-config`.
+`docker run --rm --env-file .env open-org node dist/cli.js check-config`. It also reports any value still
+holding a `replace-with-...` placeholder from `.env.example`.
 
-To put the key file's contents on one line in `.env`, run this yourself (it is not part of the scripted
-install, because it needs your real file):
+If you use the plain variable, put the key file's contents on one line in `.env` by running this yourself (it is
+not part of the scripted install, because it needs your real file). The file form above needs no such step:
 
 ```sh
 echo "GOOGLE_SERVICE_ACCOUNT_KEY=$(tr -d '\n' < ~/open-org-service-account.json)" >> .env
@@ -256,9 +268,10 @@ docker run --rm -v open-org-data:/data -v "$PWD":/in:ro open-org node dist/cli.j
 
 On a new server, do steps 1 to 6 and the build commands of step 7, run one of the restore commands above
 (the empty volume is created on first use), then start Open Org with the `docker run` command of step 7.
-After restoring on the same server, run `docker start open-org`. Restore refuses a damaged backup and leaves the current
-database as it was. Otherwise it moves the old database aside, never deleting it, into `/data/pre-restore-<UTC timestamp>/`,
-then applies any newer database changes. People, roles, Discord links, the links panel and settings come back.
+After restoring on the same server, run `docker start open-org`. Restore refuses a damaged file, a file that is not an Open Org
+backup (for example another program's database) and a backup made by a newer version of Open Org, and leaves the current
+database as it was. Otherwise it checks the backup and applies any newer database changes on a copy, then copies the old
+database, never deleting it, into `/data/pre-restore-<UTC timestamp>/` and replaces it. People, roles, Discord links, the links panel and settings come back.
 A restore on a machine with none of your secrets configured still works; you need them only to start Open Org afterwards.
 
 **Cold copy alternative:** stop the container and copy the whole volume (the database file and any
@@ -283,9 +296,11 @@ A restore on a machine with none of your secrets configured still works; you nee
 To take away Open Org's access to your Google data:
 
 1. In the Admin console, open the domain-wide delegation page again and **remove the service account's
-   entry** (check against the current console). This stops the key working at once, whoever holds it.
+   entry** (check against the current console). This should stop the service account reading your directory as an
+   administrator, but how quickly Google applies it, and what the key can still do as the service account itself,
+   are not verified here.
 2. In the Google Cloud console, **delete the service account's key** (and the service account itself if
-   you no longer need it).
+   you no longer need it). Deleting the key is what actually disables it, so do not skip this step.
 3. Stop Open Org (`docker stop open-org`). It needs a service-account key to start, so it will not run without one.
 4. Remove the OAuth client in Google Cloud and the bot in Discord if you are removing Open Org entirely.
 
@@ -305,7 +320,7 @@ Tick each once on your first real install and record the result in `docs/owner/p
 - [ ] Add one real Drive folder, one calendar and one Discord channel link and open each; confirm that a person without access to the Drive folder still cannot open it (the link did not widen access).
 - [ ] Read the Help pages once for wording.
 - [ ] Google behaviours that could not be verified without a real account: the ID token's `hd` and `email` claims for an account on a secondary domain or alias; whether the ID-token subject equals the Directory ID (Open Org stores both and assumes neither); an in-domain account's ID token carries `hd` equal to the Workspace domain (Open Org refuses a token without it); the Directory list accepts a page size of 500 and returns `suspended` and `archived` flags; a deleted user disappears from the list; the OAuth consent screen type "Internal" works and the HTTPS redirect URI is accepted; your organisation does not block service-account key creation.
-- [ ] Discord behaviours that could not be verified: the bot works without any privileged intent; the OAuth2 `identify` scope returns the user ID and username; the bot can check one user's membership of the server without the privileged members intent; a recipient with direct messages closed gives the "direct messages closed" message (Discord error 50007), a bot without permission and an invalid token each give their own message; the first direct message to a person who shares the server arrives.
+- [ ] Discord behaviours that could not be verified: pressing Link Discord on My record shows a page with a Continue to Discord link, and following it reaches Discord's authorise page with no blocked-request message in the browser console; the bot logs in to the gateway at start-up with the Guilds intent only (the Discord status row shows no problem after start-up), and a first direct message succeeds on a bot that had never connected before; the bot works without any privileged intent; the OAuth2 `identify` scope returns the user ID and username; the bot can check one user's membership of the server without the privileged members intent; a recipient with direct messages closed gives the "direct messages closed" message (Discord error 50007), a bot without permission and an invalid token each give their own message; the first direct message to a person who shares the server arrives.
 - [ ] Anthropic behaviours that could not be verified: the configured model ID answers a one-token call; a wrong key gives the "rejected" message; a key supplied through a `_FILE` path is read.
 - [ ] Hosting: behind your reverse proxy the sign-in redirect uses the public base URL and cookies carry the Secure attribute; the container starts as a non-root user with a freshly created named volume, and on a host bind mount after the ownership fix above. The Docker image itself (build and the scripted smoke test) is exercised by CI and by you on first install; the build environment this guide was written in had no Docker daemon.
 

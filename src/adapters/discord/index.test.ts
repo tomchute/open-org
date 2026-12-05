@@ -1,7 +1,7 @@
 import http from "node:http";
 import type { AddressInfo } from "node:net";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createDiscordPort, mapDiscordError } from "./index.js";
+import { createDiscordPort, createGatewayClient, GATEWAY_INTENTS, mapDiscordError, type GatewayClientLike } from "./index.js";
 
 const BOT = "SENTINEL-bot-token-A1";
 const SECRET = "SENTINEL-client-secret-B2";
@@ -44,8 +44,18 @@ afterEach(async () => {
   await new Promise<void>((r) => server.close(() => r()));
 });
 
+/** A gateway client that never opens a connection: no test here may reach Discord. */
+const idleClient = (): GatewayClientLike => ({ login: () => Promise.resolve("ok"), destroy: () => undefined });
+
 function port() {
-  return createDiscordPort({ botToken: BOT, clientId: "1001", clientSecret: SECRET, apiBase: `${base}/api`, oauthBase: base });
+  return createDiscordPort({
+    botToken: BOT,
+    clientId: "1001",
+    clientSecret: SECRET,
+    apiBase: `${base}/api`,
+    oauthBase: base,
+    createClient: idleClient,
+  });
 }
 
 describe("discord adapter", () => {
@@ -158,5 +168,118 @@ describe("discord adapter", () => {
       expect(t).not.toContain(BOT);
       expect(t).not.toContain(SECRET);
     }
+  });
+});
+
+describe("gateway connection (A-4)", () => {
+  class FakeClient implements GatewayClientLike {
+    logins: string[] = [];
+    destroyed = 0;
+    loginResult: () => Promise<unknown> = () => Promise.resolve("ok");
+    login(token: string): Promise<unknown> {
+      this.logins.push(token);
+      return this.loginResult();
+    }
+    destroy(): void {
+      this.destroyed++;
+    }
+  }
+
+  function withClient(client: FakeClient = new FakeClient()) {
+    const made: FakeClient[] = [];
+    const p = createDiscordPort({
+      botToken: BOT,
+      clientId: "1001",
+      clientSecret: SECRET,
+      apiBase: `${base}/api`,
+      oauthBase: base,
+      createClient: () => {
+        made.push(client);
+        return client;
+      },
+    });
+    return { p, client, made };
+  }
+
+  it("the real client asks for the Guilds intent only, and building the port opens no connection", () => {
+    expect(GATEWAY_INTENTS).toEqual([1]); // GatewayIntentBits.Guilds
+    const client = createGatewayClient();
+    expect(Number(client.options.intents.bitfield)).toBe(1);
+    void client.destroy();
+    // Constructing the port, with the default client factory, makes no client and no request.
+    const p = createDiscordPort({ botToken: BOT, clientId: "1001", clientSecret: SECRET });
+    expect(typeof p.start).toBe("function");
+  });
+
+  it("start logs in once with the bot token and keeps the connection; a second start does not log in again", async () => {
+    const { p, client, made } = withClient();
+    expect(made).toHaveLength(0); // nothing before start
+    expect(await p.start()).toEqual({ ok: true });
+    expect(await p.start()).toEqual({ ok: true });
+    expect(made).toHaveLength(1);
+    expect(client.logins).toEqual([BOT]);
+    expect(client.destroyed).toBe(0);
+    await p.stop();
+    await p.stop();
+    expect(client.destroyed).toBe(1);
+  });
+
+  it("a failed login is returned with a plain reason and never thrown, carries no token text, and a later start tries again", async () => {
+    const client = new FakeClient();
+    client.loginResult = () => Promise.reject(Object.assign(new Error(`An invalid token was provided ${BOT}`), { code: "TokenInvalid" }));
+    const { p } = withClient(client);
+    const first = await p.start();
+    expect(first).toEqual({ ok: false, reason: "invalid_token" });
+    expect(JSON.stringify(first)).not.toContain(BOT);
+    client.loginResult = () => Promise.reject(Object.assign(new Error("getaddrinfo ENOTFOUND gateway.discord.gg"), { code: "ENOTFOUND" }));
+    expect(await p.start()).toEqual({ ok: false, reason: "unreachable" });
+    client.loginResult = () => Promise.reject(new Error("something odd"));
+    expect(await p.start()).toEqual({ ok: false, reason: "unknown" });
+    client.loginResult = () => Promise.resolve("ok");
+    expect(await p.start()).toEqual({ ok: true });
+    expect(client.logins).toHaveLength(4);
+  });
+
+  it("a direct message waits for a login that is still in progress, so the bot is connected before anything is sent", async () => {
+    const client = new FakeClient();
+    let finish!: () => void;
+    const gate = new Promise((resolve) => {
+      finish = () => resolve("ok");
+    });
+    client.loginResult = () => gate;
+    const { p } = withClient(client);
+    routes.set("POST /api/v10/users/@me/channels", { status: 200, body: { id: "555" } });
+    routes.set("POST /api/v10/channels/555/messages", { status: 200, body: { id: "9" } });
+    void p.start();
+    const sending = p.sendDirectMessage("1001", "hi");
+    await new Promise((r) => setTimeout(r, 50));
+    expect(seen).toEqual([]);
+    finish();
+    expect(await sending).toEqual({ ok: true });
+    expect(seen.map((s) => s.method)).toEqual(["POST", "POST"]);
+  });
+
+  it("a direct message is still tried when the login failed, and the answer is the REST answer", async () => {
+    const client = new FakeClient();
+    client.loginResult = () => Promise.reject(new Error("no"));
+    const { p } = withClient(client);
+    await p.start();
+    routes.set("POST /api/v10/users/@me/channels", { status: 200, body: { id: "555" } });
+    routes.set("POST /api/v10/channels/555/messages", { status: 403, body: { message: "Missing Access", code: 50001 } });
+    expect(await p.sendDirectMessage("1001", "hi")).toEqual({ ok: false, reason: "missing_permission" });
+  });
+
+  it("checkConnection reconnects a gateway that failed earlier, so Check now is the retry", async () => {
+    const client = new FakeClient();
+    client.loginResult = () => Promise.reject(new Error("no"));
+    const { p } = withClient(client);
+    await p.start();
+    routes.set("GET /api/v10/users/@me", { status: 200, body: { id: "1" } });
+    client.loginResult = () => Promise.resolve("ok");
+    expect(await p.checkConnection()).toEqual({ ok: true });
+    expect(client.logins).toHaveLength(2);
+    client.loginResult = () => Promise.reject(Object.assign(new Error("x"), { code: "TokenInvalid" }));
+    await p.stop();
+    expect(await p.checkConnection()).toEqual({ ok: false, reason: "invalid_token" });
   });
 });

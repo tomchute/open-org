@@ -141,4 +141,53 @@ describe("runCli", () => {
     expect(bad.err_.join("\n")).toContain("Usage:");
     expect(await runCli([], {}, capture())).toBe(2);
   });
+
+  it("B-6 a backup or restore failure that carries a secret in its message prints it redacted", async () => {
+    const dir = tmp();
+    // A destination whose parent is a file: the error names the path, and the path holds a secret on purpose.
+    const blocker = path.join(makeData(1), "backups-blocker");
+    fs.writeFileSync(blocker, "x");
+    const secretDir = path.join(blocker, SENTINELS.discordBotToken);
+    const env = { OPEN_ORG_DATA_DIR: makeData(1), DISCORD_BOT_TOKEN: SENTINELS.discordBotToken, OPEN_ORG_SESSION_SECRET: SENTINELS.sessionSecret };
+    const io = capture();
+    expect(await runCli(["backup", "--out", path.join(secretDir, "x.db")], env, io)).toBe(1);
+    expect(io.err_.join("\n")).toContain("The backup failed:");
+    expect(io.err_.join("\n")).toContain("[redacted]");
+    expect(io.all.join("\n")).not.toContain(SENTINELS.discordBotToken);
+
+    // Restore: the data directory is a file whose name holds the secret.
+    const fileAsDir = path.join(dir, SENTINELS.sessionSecret);
+    fs.writeFileSync(fileAsDir, "x");
+    const backup = path.join(dir, "b.db");
+    expect(await runCli(["backup", "--out", backup], { OPEN_ORG_DATA_DIR: makeData(1) }, capture())).toBe(0);
+    const io2 = capture();
+    expect(await runCli(["restore", backup], { ...env, OPEN_ORG_DATA_DIR: fileAsDir }, io2)).toBe(1);
+    expect(io2.err_.join("\n")).toContain("The restore failed:");
+    expect(io2.all.join("\n")).not.toContain(SENTINELS.sessionSecret);
+  });
+
+  it("B-18 check-config reports an unedited .env.example placeholder as invalid, by variable name and without echoing it", async () => {
+    const env = {
+      OPEN_ORG_BASE_URL: "https://open-org.example.org",
+      OPEN_ORG_WORKSPACE_DOMAIN: "example.org",
+      OPEN_ORG_FIRST_ADMIN_EMAIL: "first.admin@example.org",
+      GOOGLE_CLIENT_ID: "client-id-example",
+      GOOGLE_CLIENT_SECRET: "replace-with-the-oauth-client-secret",
+      GOOGLE_SERVICE_ACCOUNT_KEY: JSON.stringify({ client_email: "svc@project-example.iam.example.test", private_key: "replace-with-the-private-key" }),
+      GOOGLE_DELEGATED_ADMIN_EMAIL: "directory.admin@example.org",
+      DISCORD_BOT_TOKEN: SENTINELS.discordBotToken,
+      DISCORD_CLIENT_ID: "1001",
+      DISCORD_CLIENT_SECRET: SENTINELS.discordClientSecret,
+      OPEN_ORG_SESSION_SECRET: SENTINELS.sessionSecret,
+    };
+    const io = capture();
+    expect(await runCli(["check-config"], env, io)).toBe(1);
+    expect(io.err_).toEqual([
+      "Invalid: GOOGLE_CLIENT_SECRET: still the placeholder from .env.example; replace it with your own value",
+      "Invalid: GOOGLE_SERVICE_ACCOUNT_KEY: still the placeholder from .env.example; replace it with your own value",
+    ]);
+    expect(io.all.join("\n")).not.toContain("replace-with-the");
+    const fixed = capture();
+    expect(await runCli(["check-config"], { ...env, GOOGLE_CLIENT_SECRET: SENTINELS.googleClientSecret, GOOGLE_SERVICE_ACCOUNT_KEY: JSON.stringify({ client_email: "svc@project-example.iam.example.test", private_key: SENTINELS.privateKey }) }, fixed)).toBe(0);
+  });
 });

@@ -7,7 +7,8 @@ export type HistoryKind =
   | "link.removed"
   | "person.activated"
   | "person.deactivated"
-  | "admin.granted";
+  | "admin.granted"
+  | "discord.message";
 
 export interface HistoryEntry {
   id: number;

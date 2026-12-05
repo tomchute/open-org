@@ -24,6 +24,10 @@ describe("settings service", () => {
     expect(validateTimeZone("Mars/Base")).toBeTypeOf("string");
     expect(validateTimeZone("")).toBeTypeOf("string");
     expect(validateTimeZone("   ")).toBeTypeOf("string");
+    // B-12: Intl accepts offsets and abbreviations, which are not time zone names; they are refused.
+    for (const bad of ["+05:00", "-0800", "EST", "GMT+1", "UTC+2"]) expect(validateTimeZone(bad), bad).toBeTypeOf("string");
+    expect(validateTimeZone("UTC")).toBeUndefined();
+    expect(validateTimeZone(" Europe/London ")).toBeUndefined(); // trimmed before it is checked
   });
 
   it("AC-6.5 working days must be a non-empty subset of Monday to Sunday, default Monday to Friday", () => {
@@ -55,5 +59,13 @@ describe("settings service", () => {
     expect(getDiscordServerId(db)).toBeUndefined();
     setDiscordServerId(db, "123456", now);
     expect(getDiscordServerId(db)).toBe("123456");
+  });
+
+  it("B-12 a time zone is trimmed first and stored in its canonical spelling", () => {
+    const t = { db: makeTestDb() };
+    expect(saveGeneralSettings(t.db, { timeZone: "  europe/london ", workingDays: ["Monday"] }, now).ok).toBe(true);
+    expect(getTimeZone(t.db)).toBe("Europe/London");
+    expect(saveGeneralSettings(t.db, { timeZone: "+05:00", workingDays: ["Monday"] }, now).ok).toBe(false);
+    expect(getTimeZone(t.db)).toBe("Europe/London");
   });
 });

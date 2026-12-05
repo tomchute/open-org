@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { makeFakes } from "../../../test/fakes/index.js";
 import { makeTestDb } from "../../../test/helpers/db.js";
 import type { DmFailure } from "../../ports/discord.js";
+import { recent } from "../registry/history.js";
 import { insertPerson, setActive } from "../registry/people.js";
 import { linkDiscord, removeLink } from "../registry/linked-accounts.js";
 import { sendToPerson, TEST_MESSAGE_TEXT } from "./messaging.js";
@@ -59,6 +60,8 @@ describe("messaging door", () => {
     const rows = s.activity();
     expect(rows).toEqual([{ actor_id: s.admin.id, subject_id: s.p.id, detail: { kind: "test", ok: true } }]);
     expect(JSON.stringify(rows)).not.toContain(TEST_MESSAGE_TEXT);
+    // The entry is readable through the history service, with the Admin named as who asked.
+    expect(recent(s.db, s.p.id)[0]).toMatchObject({ kind: "discord.message", actorName: s.admin.displayName, detail: { kind: "test", ok: true } });
   });
 
   it("AC-4.7 each forced failure (dm_closed, missing_permission, invalid_token, unreachable) is returned as itself and the fake records exactly one call", async () => {

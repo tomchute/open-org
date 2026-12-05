@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { buildTestApp, type TestApp } from "../../../test/helpers/app.js";
 import { SENTINELS } from "../../../test/helpers/config.js";
+import { discordAuthorizeUrl } from "../../../test/helpers/discord-link.js";
+import { CONTENT_SECURITY_POLICY } from "../../web/middleware/security-headers.js";
 import { recent } from "../registry/history.js";
 import registry from "../registry/index.js";
 import { insertPerson } from "../registry/people.js";
@@ -21,8 +23,8 @@ async function setup(opts: { server?: boolean } = {}) {
 /** Starts as the client and returns the state Open Org put in the authorise URL. */
 async function start(client: ReturnType<TestApp["as"]>): Promise<string> {
   const res = await client.post("/link/discord/start");
-  expect(res.status).toBe(303);
-  const loc = new URL(res.headers.get("location") as string);
+  expect(res.status).toBe(200);
+  const loc = await discordAuthorizeUrl(res);
   expect(loc.searchParams.get("redirect_uri")).toBe("http://localhost:3000/link/discord/callback");
   return loc.searchParams.get("state") as string;
 }
@@ -30,6 +32,33 @@ async function start(client: ReturnType<TestApp["as"]>): Promise<string> {
 const discordLinks = (t: TestApp, personId: number) => listLinks(t.db, personId).filter((l) => l.tool === "discord");
 
 describe("discord link flow", () => {
+  it("A-1 starting answers on this site with a page holding a plain link to Discord, so form-action stays 'self'", async () => {
+    const t = await setup();
+    const res = await t.as("team", 50).post("/link/discord/start");
+    expect(res.status).toBe(200);
+    expect(res.headers.get("location")).toBeNull();
+    const csp = res.headers.get("content-security-policy") as string;
+    expect(csp).toBe(CONTENT_SECURITY_POLICY);
+    expect(csp).toContain("form-action 'self'");
+    expect(csp).not.toContain("discord.com");
+    const html = await res.text();
+    expect(html).not.toMatch(/<form[^>]*discord/i);
+    const link = await discordAuthorizeUrl(new Response(html));
+    expect(link.origin).toBe("https://discord.example.test");
+    expect(link.searchParams.get("state")).toMatch(/^[\w-]{43}$/);
+  });
+
+  it("A-1 each start makes a new single-use state bound to the person who pressed the button", async () => {
+    const t = await setup();
+    const a = t.as("team", 50);
+    const s1 = await start(a);
+    const s2 = await start(a);
+    expect(s1).not.toBe(s2);
+    expect((await t.as("board", 51).get(`/link/discord/callback?code=code-a&state=${s1}`)).status).toBe(403);
+    expect((await a.get(`/link/discord/callback?code=code-a&state=${s1}`)).status).toBe(400);
+    expect((await a.get(`/link/discord/callback?code=code-a&state=${s2}`)).status).toBe(303);
+  });
+
   it("AC-4.1 completing the flow as person A with the fake reporting 1001 and alex stores a verified Discord link with that ID and username", async () => {
     const t = await setup();
     const a = t.as("team", 50);

@@ -196,4 +196,20 @@ describe("status panel", () => {
     setSync(t, { attempt: "2026-12-05T09:00:00.000Z", success: "2026-12-05T09:00:00.000Z", status: "ok", message: "ok" });
     expect(await panelText(t)).toContain("2026-12-05 18:00 (Asia/Tokyo)");
   });
+
+  it("B-13 a connected Google line shows when the last sync succeeded, and says so when a newer attempt has not finished", async () => {
+    const t = await app();
+    setSync(t, { attempt: "2026-12-05T10:00:00.000Z", success: "2026-12-05T10:00:00.000Z", status: "ok", message: "Synced 3 people" });
+    expect(buildStatus({ db: t.db, config: t.config, clock: t.clock }).google).toEqual({ state: "connected", message: "Connected", checkedAt: "2026-12-05T10:00:00.000Z" });
+
+    // A newer attempt has started (or the process died mid-sync): the line still shows the SUCCESS time, with a note.
+    setSync(t, { attempt: "2026-12-05T10:20:00.000Z", success: "2026-12-05T10:00:00.000Z", status: "ok", message: "Synced 3 people" });
+    expect(buildStatus({ db: t.db, config: t.config, clock: t.clock }).google).toEqual({
+      state: "connected",
+      message: "Connected; a newer sync has not finished",
+      checkedAt: "2026-12-05T10:00:00.000Z",
+    });
+    expect(await panelText(t)).toContain("2026-12-05 10:00 (UTC)");
+    expect(await panelText(t)).not.toContain("10:20");
+  });
 });

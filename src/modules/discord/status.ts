@@ -16,6 +16,7 @@ export const DISCORD_STATUS_MESSAGES = {
   invalid_token: "Discord rejected the bot token",
   guild_unreachable: "The bot cannot reach the configured server; check it has been added",
   unreachable: "Cannot reach Discord from this server",
+  gateway_unknown: "Open Org could not connect the bot to Discord; use Check now to try again",
 } as const;
 
 const KIND = "discord";
@@ -61,4 +62,13 @@ export function getDiscordStatus(db: Db): DiscordStatus {
     | undefined;
   if (!row) return { state: "not_set_up", message: DISCORD_STATUS_MESSAGES.notChecked, checkedAt: null };
   return { state: row.state, message: row.reason ?? "", checkedAt: row.checked_at };
+}
+
+/**
+ * Records that the bot could not connect at start-up, with a plain reason, in the same row "Check now" writes.
+ * A later successful check replaces it.
+ */
+export function recordGatewayFailure(deps: { db: Db; clock: Clock }, reason: "invalid_token" | "unreachable" | "unknown"): void {
+  const message = reason === "unknown" ? DISCORD_STATUS_MESSAGES.gateway_unknown : DISCORD_STATUS_MESSAGES[reason];
+  store(deps.db, { state: "problem", message, checkedAt: deps.clock.now().toISOString() });
 }

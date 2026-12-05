@@ -1,5 +1,6 @@
 import type { Config } from "../../config/index.js";
 import type { Db } from "../../db/connection.js";
+import { formatTime } from "../../web/time.js";
 
 export interface SecretStatus {
   name: string;
@@ -27,15 +28,21 @@ export interface LastResult {
 }
 
 /** The last stored result per service, from the database only. Never calls a service. */
-export function lastResults(db: Db): Record<LastResult["service"], string> {
+export function lastResults(db: Db, timeZone = "UTC"): Record<LastResult["service"], string> {
   const out = { google: "Not checked yet", discord: "Not checked yet", claude: "Not checked yet" };
-  const job = db.prepare("SELECT last_attempt_at, last_status, last_message FROM job_runs WHERE job = 'directory-sync'").get() as
-    | { last_attempt_at: string | null; last_status: string | null; last_message: string | null }
+  const job = db
+    .prepare("SELECT last_attempt_at, last_success_at, last_status, last_message FROM job_runs WHERE job = 'directory-sync'")
+    .get() as
+    | { last_attempt_at: string | null; last_success_at: string | null; last_status: string | null; last_message: string | null }
     | undefined;
   if (job?.last_attempt_at) {
-    out.google = `${job.last_status === "ok" ? "Synced" : "Failed"} at ${job.last_attempt_at}${
-      job.last_status === "ok" ? "" : job.last_message ? `: ${job.last_message}` : ""
-    }`;
+    if (job.last_status === "ok" && job.last_success_at) {
+      // The success time, not the time of an attempt that may not have finished (B-13).
+      const unfinished = job.last_attempt_at > job.last_success_at;
+      out.google = `Synced at ${formatTime(job.last_success_at, timeZone)}${unfinished ? ` (a newer sync at ${formatTime(job.last_attempt_at, timeZone)} has not finished)` : ""}`;
+    } else {
+      out.google = `Failed at ${formatTime(job.last_attempt_at, timeZone)}${job.last_message ? `: ${job.last_message}` : ""}`;
+    }
   }
   const checks = db.prepare("SELECT kind, state, reason, checked_at FROM status_checks WHERE kind IN ('discord', 'claude')").all() as {
     kind: "discord" | "claude";
@@ -43,6 +50,6 @@ export function lastResults(db: Db): Record<LastResult["service"], string> {
     reason: string | null;
     checked_at: string;
   }[];
-  for (const c of checks) out[c.kind] = `${c.reason ?? c.state} (${c.checked_at})`;
+  for (const c of checks) out[c.kind] = `${c.reason ?? c.state} (${formatTime(c.checked_at, timeZone)})`;
   return out;
 }

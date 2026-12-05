@@ -67,13 +67,15 @@ export const HELP_PAGES: readonly HelpPage[] = [
         </ol>
         <h2>If your direct messages are closed</h2>
         <p>
-          Open Org may need to send you a direct message on Discord. If you have closed direct messages from members of the server, the
-          message cannot be delivered. Open Org does not retry in a way that bothers you; it records that it could not reach you, and
-          your Admin can see that. To fix it, allow direct messages from server members in your Discord privacy settings for that
-          server.
+          In this release the only direct message Open Org sends is the test message an Admin can send you to check that it can reach
+          you. If you have closed direct messages from members of the server, that message cannot be delivered, and your Admin sees
+          that it failed. To fix it, allow direct messages from server members in your Discord privacy settings for that server.
         </p>
         <h2>Unlinking</h2>
-        <p>If you want your Discord account removed from your record, ask your Admin.</p>
+        <p>
+          To remove your Discord account from your record, choose My record, then press Remove under Discord. You can link it again
+          later from the same page. An Admin can also remove the link.
+        </p>
       </Section>
     ),
   },
@@ -117,7 +119,12 @@ export const HELP_PAGES: readonly HelpPage[] = [
           <li>your name and your work email address, taken from your organisation's Google Workspace directory;</li>
           <li>your role: Admin, Board member or Team member;</li>
           <li>whether you are active, and when your record was created and last changed;</li>
-          <li>the accounts you have linked, such as your Discord user ID and username.</li>
+          <li>the accounts you have linked, such as your Discord user ID and username;</li>
+          <li>your Google directory ID and the sign-in subject Google gave Open Org when you first signed in, which together make sure
+            the same person is always matched to the same record;</li>
+          <li>a history of changes to your record: who changed your role or your links, and when;</li>
+          <li>a log entry for each test message sent to you (when it was sent and whether it was delivered, never its text);</li>
+          <li>your current sign-in sessions, which are removed when you sign out or when you become inactive.</li>
         </ul>
         <h2>What it does not store</h2>
         <p>

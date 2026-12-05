@@ -165,4 +165,101 @@ describe("restoreDatabase", () => {
     expect(rows(file, "SELECT name FROM schema_migrations ORDER BY name")).toEqual([{ name: "0001_core.sql" }, { name: "9999_later.sql" }]);
     expect(rows(file, "SELECT email FROM people")).toHaveLength(1);
   });
+
+  it("B-4 restore refuses a SQLite file that is not an Open Org backup, says so, and changes nothing", async () => {
+    const dir = tmp();
+    const live = liveDb(dir);
+    addPerson(live, 1);
+    live.close();
+    const before = fs.readFileSync(path.join(dir, "openorg.db"));
+
+    const otherDir = tmp();
+    const other = new Database(path.join(otherDir, "other.db"));
+    other.exec("CREATE TABLE notes (id INTEGER PRIMARY KEY, body TEXT); INSERT INTO notes (body) VALUES ('some other app');");
+    other.close();
+    await expect(restoreDatabase({ backupFile: path.join(otherDir, "other.db"), dataDir: dir, migrationsDir: defaultMigrationsDir() })).rejects.toThrow(
+      /not an Open Org backup/,
+    );
+
+    // An empty SQLite file, and one with a migrations table but no people table, are refused too.
+    new Database(path.join(otherDir, "empty.db")).close();
+    await expect(restoreDatabase({ backupFile: path.join(otherDir, "empty.db"), dataDir: dir, migrationsDir: defaultMigrationsDir() })).rejects.toThrow(
+      /not an Open Org backup/,
+    );
+    const half = new Database(path.join(otherDir, "half.db"));
+    half.exec("CREATE TABLE schema_migrations (name TEXT PRIMARY KEY, applied_at TEXT NOT NULL); INSERT INTO schema_migrations VALUES ('0001_core.sql', 'x');");
+    half.close();
+    await expect(restoreDatabase({ backupFile: path.join(otherDir, "half.db"), dataDir: dir, migrationsDir: defaultMigrationsDir() })).rejects.toThrow(
+      /not an Open Org backup/,
+    );
+
+    expect(fs.readFileSync(path.join(dir, "openorg.db")).equals(before)).toBe(true);
+    expect(fs.readdirSync(dir).sort()).toEqual(["openorg.db", "openorg.db-shm", "openorg.db-wal"].filter((n) => fs.existsSync(path.join(dir, n))).sort());
+    expect(fs.readdirSync(dir).filter((n) => n.startsWith("pre-restore") || n.endsWith(".restoring"))).toEqual([]);
+  });
+
+  it("B-4 restore refuses a backup that records a migration this version does not have, and says to update Open Org", async () => {
+    const src = tmp();
+    const sdb = liveDb(src);
+    addPerson(sdb, 1);
+    sdb.prepare("INSERT INTO schema_migrations (name, applied_at) VALUES ('0099_from_a_newer_version.sql', ?)").run(NOW);
+    const backup = path.join(src, "newer.db");
+    await backupDatabase(sdb, backup);
+
+    const dir = tmp();
+    const live = liveDb(dir);
+    addPerson(live, 5);
+    live.close();
+    const before = fs.readFileSync(path.join(dir, "openorg.db"));
+    await expect(restoreDatabase({ backupFile: backup, dataDir: dir, migrationsDir: defaultMigrationsDir() })).rejects.toThrow(/newer version/);
+    expect(fs.readFileSync(path.join(dir, "openorg.db")).equals(before)).toBe(true);
+    expect(fs.readdirSync(dir).filter((n) => n.startsWith("pre-restore") || n.endsWith(".restoring"))).toEqual([]);
+  });
+
+  it("B-4 / B-15 a backup that needs a migration which fails leaves the live database untouched and in place", async () => {
+    const migrations = tmp();
+    fs.copyFileSync(path.join(defaultMigrationsDir(), "0001_core.sql"), path.join(migrations, "0001_core.sql"));
+    const src = tmp();
+    const sdb = liveDb(src, migrations);
+    addPerson(sdb, 1);
+    const backup = path.join(src, "old.db");
+    await backupDatabase(sdb, backup);
+    fs.writeFileSync(path.join(migrations, "0002_broken.sql"), "NOT SQL;");
+
+    const dir = tmp();
+    const live = liveDb(dir);
+    addPerson(live, 7);
+    live.close();
+    const before = fs.readFileSync(path.join(dir, "openorg.db"));
+    await expect(restoreDatabase({ backupFile: backup, dataDir: dir, migrationsDir: migrations })).rejects.toThrow(/0002_broken/);
+    expect(fs.readFileSync(path.join(dir, "openorg.db")).equals(before)).toBe(true);
+    expect(fs.readdirSync(dir).filter((n) => n.endsWith(".restoring"))).toEqual([]);
+  });
+
+  it("B-15 stopping part-way, after the old database is copied aside and before the swap, leaves the old database in place and usable", async () => {
+    const src = tmp();
+    const sdb = liveDb(src);
+    addPerson(sdb, 1);
+    const backup = path.join(src, "b.db");
+    await backupDatabase(sdb, backup);
+
+    const dir = tmp();
+    const live = liveDb(dir);
+    addPerson(live, 10);
+    addPerson(live, 11);
+    live.close();
+    await expect(
+      restoreDatabase({
+        backupFile: backup,
+        dataDir: dir,
+        migrationsDir: defaultMigrationsDir(),
+        afterAside: () => {
+          throw new Error("simulated kill");
+        },
+      }),
+    ).rejects.toThrow(/simulated kill/);
+    expect(fs.existsSync(path.join(dir, "openorg.db"))).toBe(true);
+    expect(rows(path.join(dir, "openorg.db"), "SELECT email FROM people")).toHaveLength(2);
+    expect(fs.readdirSync(dir).filter((n) => n.endsWith(".restoring"))).toEqual([]);
+  });
 });

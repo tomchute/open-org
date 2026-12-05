@@ -53,7 +53,18 @@ export function mountLinkRoutes(ctx: Pick<ModuleContext, "app" | "config" | "db"
     const actor = c.get("actor") as Actor;
     if (getDiscordServerId(db) === undefined) return refuse(c, actor, "no_server");
     const attempt = createAttempt(db, "discord", { personId: actor.personId }, clock.now());
-    return c.redirect(ports.discord.authorizeUrl({ state: attempt.state, redirectUri }), 303);
+    // A same-origin page with an ordinary link, not a 303 to Discord: browsers apply `form-action` to the whole
+    // redirect chain of a form post, and the policy stays 'self' for every page (A-1). Following a link is not a
+    // form submission, so it is not covered by `form-action`.
+    const authorizeUrl = ports.discord.authorizeUrl({ state: attempt.state, redirectUri });
+    const page = jsx(
+      Layout,
+      { title: "Link Discord", actor },
+      jsx("p", null, "Continue to Discord to confirm which account is yours. Open Org only reads your Discord name and ID."),
+      jsx("p", null, jsx("a", { id: "continue-to-discord", class: "button", href: authorizeUrl, rel: "noopener" }, "Continue to Discord")),
+      jsx("p", null, jsx("a", { href: "/me" }, "Back to My record")),
+    );
+    return c.html(page.toString());
   });
 
   app.get("/link/discord/callback", async (c) => {

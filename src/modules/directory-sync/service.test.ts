@@ -7,7 +7,7 @@ import { captureSink, createLogger } from "../../log.js";
 import type { DirectoryUser } from "../../ports/google-directory.js";
 import { DirectoryError, type Ports } from "../../ports/index.js";
 import registry from "../registry/index.js";
-import { countActiveAdmins, findByDirectoryId, getPerson, insertPerson, listPeople, setRole } from "../registry/people.js";
+import { countActiveAdmins, findByDirectoryId, findByEmail, getPerson, insertPerson, listPeople, setRole } from "../registry/people.js";
 import directorySync, { createDirectorySyncModule } from "./index.js";
 import { runSync, REASONS, MAX_PAGES, type SyncResult } from "./service.js";
 
@@ -34,7 +34,7 @@ async function setup(now = "2026-01-05T09:00:00.000Z") {
   const t = await buildTestApp({ modules: [directorySync, registry], now });
   const sink = captureSink();
   const log = createLogger({ redact: secretValues(t.config), sink, now: () => t.clock.now() });
-  const run = () => runSync({ db: t.db, ports: t.fakes.ports, clock: t.clock, log, firstAdminEmail: t.config.firstAdminEmail });
+  const run = () => runSync({ db: t.db, ports: t.fakes.ports, clock: t.clock, log });
   return { t, run, lines: sink.lines };
 }
 
@@ -273,12 +273,16 @@ describe("runSync", () => {
     expect(countActiveAdmins(t.db)).toBe(0); // plan 05's ensureFirstAdmin re-grants at the next sign-in
   });
 
-  it("the first-Admin email is never deactivated by a sync that does not list it", async () => {
+  it("A-2 the first-Admin email is deactivated by a sync that does not list it, and a later sync still works", async () => {
     const { t, run } = await setup();
     const first = insertPerson(t.db, { email: t.config.firstAdminEmail, displayName: "First", googleId: "gid-first", role: "admin" }, "2026-01-05T09:00:00.000Z");
     t.fakes.googleDirectory.setUsers(many(3));
     ok(await run());
-    expect(getPerson(t.db, first.id)).toMatchObject({ active: true, role: "admin" });
+    expect(getPerson(t.db, first.id)).toMatchObject({ active: false, role: "admin" });
+    // The address is later given to a new person under a new Google ID: the sync must still make progress.
+    t.fakes.googleDirectory.setUsers([...many(3), user(77, { primaryEmail: t.config.firstAdminEmail })]);
+    expect(ok(await run())).toMatchObject({ created: 1 });
+    expect(findByEmail(t.db, t.config.firstAdminEmail)).toMatchObject({ googleId: "gid-77", active: true });
   });
 
   it("AC-2.5 a person deactivated by a sync has no session afterwards", async () => {

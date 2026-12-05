@@ -41,7 +41,12 @@ export function buildStatus(deps: { db: Db; config: Config; clock: Clock }): Sta
 
   let google: Line;
   if (failed) google = { state: "problem", message: row.last_message ?? "The last sync failed", checkedAt: attemptAt };
-  else if (succeeded) google = { state: "connected", message: "Connected", checkedAt: attemptAt };
+  else if (succeeded) {
+    // The success time, not the time of an attempt that may not have finished (B-13).
+    const at = row.last_success_at ?? attemptAt;
+    const unfinished = row.last_success_at !== null && attemptAt > row.last_success_at;
+    google = { state: "connected", message: unfinished ? "Connected; a newer sync has not finished" : "Connected", checkedAt: at };
+  }
   else google = { state: "not_set_up", message: "Not synced yet", checkedAt: null };
 
   const lastAttempt =
@@ -69,29 +74,7 @@ export function buildStatus(deps: { db: Db; config: Config; clock: Clock }): Sta
   };
 }
 
-/** A time in the configured zone, for example `2026-12-05 14:30 (Europe/London)`. Falls back to UTC on a bad zone. */
-export function formatTime(iso: string, timeZone: string): string {
-  const d = new Date(iso);
-  if (Number.isNaN(d.getTime())) return iso;
-  const render = (tz: string): string => {
-    const parts = new Intl.DateTimeFormat("en-GB", {
-      timeZone: tz,
-      year: "numeric",
-      month: "2-digit",
-      day: "2-digit",
-      hour: "2-digit",
-      minute: "2-digit",
-      hourCycle: "h23",
-    }).formatToParts(d);
-    const p = (t: string): string => parts.find((x) => x.type === t)?.value ?? "";
-    return `${p("year")}-${p("month")}-${p("day")} ${p("hour")}:${p("minute")} (${tz})`;
-  };
-  try {
-    return render(timeZone);
-  } catch {
-    return render("UTC");
-  }
-}
+export { formatTime } from "../../web/time.js";
 
 export function statusTimeZone(db: Db): string {
   return getTimeZone(db);

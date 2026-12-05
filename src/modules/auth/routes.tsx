@@ -2,7 +2,7 @@ import { createHash, randomBytes, timingSafeEqual } from "node:crypto";
 import type { Context } from "hono";
 import { deleteCookie, getCookie, setCookie } from "hono/cookie";
 import { SignInError } from "../../ports/index.js";
-import { consumeAttempt, createAttempt, purgeExpiredAttempts, OAUTH_ATTEMPT_MINUTES } from "../../web/oauth-attempts.js";
+import { consumeAttempt, countLiveAttempts, createAttempt, purgeExpiredAttempts, OAUTH_ATTEMPT_MINUTES } from "../../web/oauth-attempts.js";
 import type { ModuleContext } from "../../web/module.js";
 import { flash } from "../../web/respond.js";
 import type { AppEnv } from "../../web/types.js";
@@ -40,6 +40,9 @@ function sameString(a: string, b: string): boolean {
 function emailDomain(email: string): string {
   return email.includes("@") ? email.slice(email.lastIndexOf("@") + 1).slice(0, 100) : "";
 }
+
+/** Signed-out requests write a row, so the number of live sign-in attempts is capped (A-7). */
+export const MAX_LIVE_GOOGLE_ATTEMPTS = 1000;
 
 export function registerAuthRoutes(ctx: ModuleContext): void {
   const { app, db, config, ports, clock, log } = ctx;
@@ -96,6 +99,16 @@ export function registerAuthRoutes(ctx: ModuleContext): void {
   app.get("/auth/google/start", (c) => {
     const now = clock.now();
     purgeExpiredAttempts(db, now);
+    if (countLiveAttempts(db, "google", now) >= MAX_LIVE_GOOGLE_ATTEMPTS) {
+      return c.html(
+        <Layout title="Sign in">
+          <p class="notice" role="alert">
+            Too many sign-in attempts just now. Wait a few minutes and try again.
+          </p>
+        </Layout>,
+        503,
+      );
+    }
     const nonce = randomBytes(32).toString("base64url");
     const codeVerifier = randomBytes(32).toString("base64url");
     const codeChallenge = createHash("sha256").update(codeVerifier).digest("base64url");

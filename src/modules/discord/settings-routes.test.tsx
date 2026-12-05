@@ -128,6 +128,19 @@ describe("discord settings routes", () => {
     expect(t.fakes.discord.calls).toEqual([]);
   });
 
+  it("A-9 saving the server with a revoked bot token says the token was rejected, not that Discord is unreachable; a real outage still says unreachable", async () => {
+    const { t, admin } = await setup();
+    t.fakes.discord.botInGuild = () => Promise.reject(Object.assign(new Error("Discord rejected the credentials"), { reason: "invalid_token" }));
+    const bad = await admin.post("/settings/discord/server", { serverId: GUILD }, { headers: { accept: "application/json" } });
+    expect(bad.status).toBe(400);
+    expect(await bad.json()).toMatchObject({ reason: "invalid_token", message: "Discord rejected the bot token. Check DISCORD_BOT_TOKEN." });
+    t.fakes.discord.botInGuild = () => Promise.reject(Object.assign(new Error("Cannot reach Discord"), { reason: "unreachable" }));
+    const down = await admin.post("/settings/discord/server", { serverId: GUILD }, { headers: { accept: "application/json" } });
+    expect(await down.json()).toMatchObject({ reason: "discord_unreachable", message: "Cannot reach Discord from this server" });
+    t.fakes.discord.botInGuild = () => Promise.reject(new Error("plain failure"));
+    expect(await (await admin.post("/settings/discord/server", { serverId: GUILD }, { headers: { accept: "application/json" } })).json()).toMatchObject({ reason: "discord_unreachable" });
+  });
+
   it("the page escapes a hostile Discord username and carries a CSRF field in each form", async () => {
     const { t, linked, admin } = await setup();
     t.db.prepare("UPDATE linked_accounts SET username = ? WHERE person_id = ?").run("<img src=x onerror=alert(1)>", linked.id);

@@ -58,4 +58,29 @@ describe("help", () => {
     expect((await t.as("admin").get("/help/no-such-page")).status).toBe(404);
     expect((await t.as("admin").get("/help/..%2Fsecret")).status).toBe(404);
   });
+
+  it("B-7 the Discord help page tells a person they can remove their own link, and describes only the messages that exist in this release", async () => {
+    const t = await buildTestApp({ modules: [controlCentre] });
+    const slug = HELP_PAGES.find((p) => p.title === "Link your Discord account")!.slug;
+    const page = (await (await t.as("team").get(`/help/${slug}`)).text()).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    expect(page).toContain("choose My record, then press Remove under Discord");
+    expect(page).not.toContain("ask your Admin");
+    expect(page).toContain("the test message an Admin can send");
+    expect(page).not.toContain("records that it could not reach you");
+  });
+
+  it("B-8 the stored-data page lists the directory ID, sign-in subject, change history, message log and sign-in sessions", async () => {
+    const t = await buildTestApp({ modules: [controlCentre] });
+    const slug = HELP_PAGES.find((p) => p.title === "What Open Org stores about you")!.slug;
+    const page = (await (await t.as("team").get(`/help/${slug}`)).text()).replace(/<[^>]*>/g, " ").replace(/\s+/g, " ");
+    for (const phrase of [
+      "Google directory ID",
+      "sign-in subject",
+      "history of changes to your record",
+      "log entry for each test message",
+      "sign-in sessions",
+    ]) {
+      expect(page).toContain(phrase);
+    }
+  });
 });
