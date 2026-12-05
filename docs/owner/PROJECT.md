@@ -1,0 +1,54 @@
+---
+roles: [Admin, Board member, Team member]
+summary: Self-hosted governance for Google Workspace organisations. Decisions, meetings and a daily Discord brief, administered by Claude.
+updated: 2026-12-05
+---
+
+# Open Org
+
+## What it is
+
+Open Org is an open source tool a small organisation runs on its own server. It records who
+decided what, prepares and follows up meetings, and sends each person one Discord message a day
+with what they need to know and do. It uses the organisation's Google Workspace and Discord, with
+Claude doing the administration. The first organisation to use it is the owner's own business.
+
+## Where things stand
+
+Milestone v1.0 (Decisions, meetings and the daily brief) is planned in seven phases. Nothing is
+built. Phase 1 (Foundation) is next to be specced. Two decisions wait on the owner: how Open Org
+gets access to Google, and whether scheduled messages can be sent without approval.
+
+## What people can do today
+
+Nothing is live yet.
+
+### Admin
+
+- Nothing yet.
+
+### Board member
+
+- Nothing yet.
+
+### Team member
+
+- Nothing yet.
+
+## Coming next
+
+- **Admin**: install Open Org, sign in with Google, see the team and connect Discord and Claude (Phase 1).
+- **Board member** and **Team member**: link a Discord account (Phase 1), then receive a daily brief (Phase 2).
+
+## Glossary
+
+- **ARCI**: for a decision or a responsibility, who is Accountable (one person, owns the outcome), Responsible (does the work), Consulted (asked before) and Informed (told after).
+- **ARCI map**: the standing list of the organisation's areas and responsibilities with the ARCI people for each.
+- **Daily brief**: the one Discord direct message each person gets on a working morning: today's meetings, links, to-dos and decisions that concern them.
+- **Decision log**: the register of decisions, each with its outcome, reasons and ARCI people.
+- **Restricted decision**: a decision only the people named on it and admins can see.
+- **Managed meeting**: a Google Calendar event Open Org prepares an agenda for and follows up.
+- **Board pack**: the agenda, papers and position statements for a board meeting, in one Drive folder.
+- **Position statement**: a board member's short written view on an agenda item, given before the meeting.
+- **Workspace**: the organisation's Google Workspace account (sign-in, Calendar, Docs, Drive).
+- **Claude**: the AI model from Anthropic that writes the brief and drafts documents, using the organisation's own API key.

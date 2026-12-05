@@ -1,0 +1,141 @@
+# Roadmap: Open Org
+
+## Overview
+
+v1.0 delivers the decision and meeting loop for one Google Workspace
+organisation, with a daily Discord brief as the spine. The brief ships in
+Phase 2 using only what Google already knows, and every later phase adds a
+section to it. Decisions carry their own Accountable, Responsible, Consulted
+and Informed people from Phase 3; the standing ARCI map comes last and is
+pre-filled from that history. Each phase is usable on its own in the owner's
+business before the next starts.
+
+Each phase has a GitHub milestone and each requirement a GitHub issue; numbers
+are in `REQUIREMENTS.md`.
+
+## Phases
+
+- [ ] **Phase 1: Foundation** - Self-hosted install, Google sign-in, team directory, Discord bot, Claude connection
+- [ ] **Phase 2: Daily brief** - One Discord message per person each morning: today's meetings, links, to-dos
+- [ ] **Phase 3: Decision log** - Record a decision with its A/R/C/I, notify the people named, searchable register
+- [ ] **Phase 4: Meetings** - Agenda Doc from a Calendar event, input gathered beforehand, decisions and actions captured
+- [ ] **Phase 5: Board decisions** - Board pack, position statements, recorded outcome and minutes (lightweight)
+- [ ] **Phase 6: Meeting preparation agent** - Claude researches agenda items, chases input, drafts for approval
+- [ ] **Phase 7: ARCI map** - Standing map of areas and responsibilities, pre-filled from decisions, confirmed by each person
+
+## Phase Details
+
+### Phase 1: Foundation
+
+**Goal**: An admin can install Open Org on their own server, sign in with their Workspace account, see their team, and the bot can message each person in Discord.
+**Depends on**: Nothing (first phase)
+**Requirements**: FOUND-01, FOUND-02, FOUND-03, FOUND-04, FOUND-05, FOUND-06
+**Success Criteria** (what must be TRUE):
+
+  1. A fresh server reaches a working sign-in page by following the README, using one container and one data volume.
+  2. Signing in with a Google account outside the configured Workspace domain is refused; inside it succeeds.
+  3. The people page lists the Workspace users and their role (Admin, Board member, Team member), and a re-sync picks up a new starter and a leaver.
+  4. Each person can link their Discord account, and the admin can send a test direct message to a linked person from the settings page.
+  5. A test call to Claude succeeds with the organisation's own key, and a missing or invalid key is reported plainly on the settings page.
+  6. Backing up and restoring the data volume brings the install back with people, links and settings intact.
+
+**Plans**: TBD
+
+### Phase 2: Daily brief
+
+**Goal**: Each linked person receives one Discord message each working morning that tells them what is on today and what they need to do, with a link to every source.
+**Depends on**: Phase 1
+**Requirements**: BRIEF-01, BRIEF-02, BRIEF-03, BRIEF-04, BRIEF-05, BRIEF-06
+**Success Criteria** (what must be TRUE):
+
+  1. At the configured local time on a working day, each linked person gets exactly one brief by direct message; nobody gets one on a day they have switched off.
+  2. The brief lists that person's meetings for the day from Google Calendar, each with its link and any attached agenda or document.
+  3. The brief lists to-dos drawn from Google: comments and action items assigned to them in Docs, and invitations awaiting a reply.
+  4. Every item in a brief traces to a collected fact and carries a link; a test with a known calendar and Drive shows no item that is not in the source data.
+  5. If Google, Discord or Claude is unavailable, the admin is told which and the person gets a plain fallback or nothing, never a partial or invented brief.
+  6. A later phase can add a section to the brief without changing the brief's delivery code.
+
+**Plans**: TBD
+
+### Phase 3: Decision log
+
+**Goal**: Anyone can record a decision once, the people consulted and informed hear about it in Discord, and it can be found again.
+**Depends on**: Phase 2
+**Requirements**: DEC-01, DEC-02, DEC-03, DEC-04, DEC-05, DEC-06
+**Success Criteria** (what must be TRUE):
+
+  1. A person records a decision with a title, outcome, reasons, one Accountable person, and any Responsible, Consulted and Informed people, from the web UI or from Discord.
+  2. A proposed decision asks its Consulted people for input in Discord; a decided one tells its Informed people the outcome with a link.
+  3. The register can be searched by text, person, status and date, and a superseded decision links to the one that replaced it.
+  4. A restricted decision is visible only to the people named on it and to admins, in the register, in search and in Discord.
+  5. The daily brief shows "decisions waiting on you" and "decisions you should know about" for that person.
+
+**Plans**: TBD
+
+### Phase 4: Meetings
+
+**Goal**: A meeting on the calendar gets an agenda people have contributed to, and what was decided and agreed leaves the meeting as logged decisions and owned actions.
+**Depends on**: Phase 3
+**Requirements**: MEET-01, MEET-02, MEET-03, MEET-04, MEET-05, MEET-06
+**Success Criteria** (what must be TRUE):
+
+  1. Marking a Calendar event or series as managed creates an agenda Doc from a template in the meeting's Drive folder and attaches it to the event.
+  2. Attendees are asked in Discord for agenda items before a deadline, and their items appear in the agenda Doc.
+  3. Decisions taken in the meeting are entered into the decision log with their A/R/C/I and notified as in Phase 3.
+  4. Actions carry an owner and a due date and stay in that owner's daily brief until marked done.
+  5. After the meeting a summary with decisions and actions is saved to the Drive folder and sent to attendees.
+  6. The daily brief shows "agenda input due" for meetings awaiting that person's items.
+
+**Plans**: TBD
+
+### Phase 5: Board decisions
+
+**Goal**: A board meeting has a pack beforehand, a written position from each member, and a recorded outcome and minutes afterwards, visible only to the board.
+**Depends on**: Phase 4
+**Requirements**: BOARD-01, BOARD-02, BOARD-03, BOARD-04, BOARD-05
+**Success Criteria** (what must be TRUE):
+
+  1. A meeting marked as a board meeting, its documents and its decisions are visible only to board members and admins.
+  2. The board pack (agenda and papers) is collated into one Drive folder and sent to board members a configured number of days before the meeting.
+  3. Each board member can submit a position statement per agenda item before the meeting, and all positions are in the pack on the day.
+  4. Each board decision records outcome and reasons in the log, and minutes are saved to the board's Drive folder.
+  5. Board members' daily briefs show pack and position-statement deadlines; other people's briefs show a board outcome only if they are marked Informed.
+
+**Plans**: TBD
+
+### Phase 6: Meeting preparation agent
+
+**Goal**: Claude does the meeting administration: it researches agenda items, chases missing input and drafts positions and notices, and a person approves anything before it is sent.
+**Depends on**: Phase 5
+**Requirements**: PREP-01, PREP-02, PREP-03, PREP-04
+**Success Criteria** (what must be TRUE):
+
+  1. For an agenda item the agent writes a briefing note from the organisation's own Drive documents and past decisions, with a link to each source it used.
+  2. The agent reminds people whose agenda items, input or position statements are missing as a deadline approaches.
+  3. The agent drafts a position statement or decision notice on request, and nothing it drafts is sent or saved to a shared place until a person approves it.
+  4. Every agent action (what it read, drafted, sent, and who approved) is in an audit log the admin can read.
+
+**Plans**: TBD
+
+### Phase 7: ARCI map
+
+**Goal**: The organisation has a standing answer to "who owns this?", built from how it has actually been deciding, and confirmed by the people named.
+**Depends on**: Phase 3 (uses decision history; benefits from Phases 4 to 6)
+**Requirements**: ARCI-01, ARCI-02, ARCI-03, ARCI-04, ARCI-05, ARCI-06
+**Success Criteria** (what must be TRUE):
+
+  1. The admin starts from a two-level starter list (area, then responsibility) and can add, rename and remove entries.
+  2. Each responsibility has exactly one Accountable person and any number of Responsible, Consulted and Informed people.
+  3. The map is pre-filled with suggestions drawn from who has been Accountable, Responsible, Consulted and Informed on past decisions, each marked as a suggestion until accepted.
+  4. Each person is asked in Discord to confirm or dispute their roles, and disputes reach the admin.
+  5. Anyone can ask "who owns X?" in the web UI or Discord and see a per-person list of what they hold.
+  6. A new decision filed under a responsibility is offered that responsibility's Consulted and Informed people by default.
+
+**Plans**: TBD
+
+## Later (not in v1.0)
+
+Tracked as GitHub issues labelled `backlog`: formal board mechanics (quorum,
+votes, resolutions), OKR reports, compliance and policy library, business
+methodology library, AI consultant programmes, updates blog, Slack, email
+delivery, project management links, pilot-organisation install polish.

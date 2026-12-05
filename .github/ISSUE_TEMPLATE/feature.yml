@@ -1,0 +1,26 @@
+name: Feature
+description: Something Open Org should do
+labels: ["feature"]
+body:
+  - type: textarea
+    id: outcome
+    attributes:
+      label: What should people be able to do?
+      description: Say who (Admin, Board member, Team member) and what they can do or see afterwards.
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: A worked example
+      description: One real-looking case, start to finish.
+  - type: textarea
+    id: done
+    attributes:
+      label: How we will know it works
+      description: Behaviour that can be checked, not a count of strings in a file.
+  - type: input
+    id: phase
+    attributes:
+      label: Phase or requirement
+      description: A roadmap phase or requirement ID (for example DEC-03), if it belongs to one.

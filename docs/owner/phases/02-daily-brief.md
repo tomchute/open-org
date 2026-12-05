@@ -1,0 +1,37 @@
+---
+phase: 2
+milestone: v1.0
+status: Planned
+pr:
+summary: Each person gets one Discord message every working morning with today's meetings, links and to-dos.
+owner_action: Confirm that the daily brief and decision notices are sent without approval (#40).
+updated_sha:
+---
+
+# Phase 2: Daily brief
+
+## What changes for people
+
+- **Admin**: sets the send time and working days, and sees whether each brief went out.
+- **Board member**: receives a daily brief with today's meetings, document links and to-dos from Google.
+- **Team member**: the same daily brief.
+
+## Status and where it is
+
+Planned. Not yet specced or built. Its features are tracked in the [GitHub milestone](https://github.com/tomchute/open-org/milestone/2).
+
+## Decisions
+
+### The daily brief comes early and grows
+
+- **Board member**, **Team member**: the brief starts with meetings and to-dos from Google, and gains a section with each later phase (owner, 2026-12-05).
+- **Admin**: No visible change.
+
+### Open Org keeps no to-do list of its own
+
+- **Board member**, **Team member**: to-dos in the brief come from Google, and later from decisions and meeting actions. They are not added or ticked off in Open Org (owner, 2026-12-05).
+- **Admin**: No visible change.
+
+## Safeguards
+
+None yet; added by the phase's reviews.
