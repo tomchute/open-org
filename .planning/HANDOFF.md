@@ -88,3 +88,12 @@ Standing facts for this run:
 - Not parallel and why: waves are sequential by dependency; nothing else is independent (Phase 2 planning waits on spike #64 and owner questions).
 - Do not remove: worktrees p1-02, p1-03, p1-04 until merged. p1-01 can go.
 - Waiting on owner: nothing.
+
+## STATE 2026-12-05 (8) — wave 2 merged, wave 3 building
+
+- Plans 02, 03, 04 merged (no conflicts) at 37345da and pushed. Main checkout: typecheck and lint clean, 147 tests pass (25 files).
+- For code review: plan 03's Anthropic adapter test accepts the key as either `x-api-key` or `Authorization: Bearer`; check the adapter passes the key through the right SDK option.
+- Running (3 Sonnet builders, parallel): plan 05 sign-in (`/home/user/worktrees/p1-05`), plan 06 Discord (`p1-06`), plan 07 directory sync (`p1-07`), branches `feat/phase-1-plan-0N`, node_modules symlinked.
+- Next: merge wave 3, full suite, push; wave 4 (plans 08, 09; 09 runs the build and the container smoke); then code review (Opus) → fixer → close-out (owner view, #65) → /post-execute (Opus).
+- Do not remove: worktrees p1-05, p1-06, p1-07 until merged.
+- Waiting on owner: nothing.
