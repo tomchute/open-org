@@ -58,7 +58,7 @@ export function recent(db: Db, subjectId: number, limit = 20): HistoryEntry[] {
     )
     .all(subjectId, limit) as Row[];
   return rows.map((r) => {
-    let detail: Record<string, unknown> = {};
+    let detail: Record<string, unknown>;
     try {
       detail = JSON.parse(r.detail) as Record<string, unknown>;
     } catch {
